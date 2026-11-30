@@ -18,14 +18,8 @@ package org.metaeffekt.core.util;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
-import org.metaeffekt.core.inventory.processor.model.AbstractModelBase;
-import org.metaeffekt.core.inventory.processor.model.Artifact;
-import org.metaeffekt.core.inventory.processor.model.VulnerabilityMetaData;
-import org.metaeffekt.core.inventory.processor.model.WeaknessMetaData;
-import org.metaeffekt.core.inventory.processor.report.model.types.AeaaInventoryAttribute;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Iterator;
@@ -37,41 +31,15 @@ import java.util.stream.Collectors;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class TableFormattingUtil {
 
-    public static final List<String> DEFAULT_COLUMN_ORDER = Collections.unmodifiableList(Arrays.asList(
-            Artifact.Attribute.ID.getKey(),
-            VulnerabilityMetaData.Attribute.NAME.getKey(),
-            Artifact.Attribute.COMPONENT.getKey(),
-            Artifact.Attribute.VERSION.getKey(),
-            Artifact.Attribute.GROUPID.getKey(),
-            Artifact.Attribute.TYPE.getKey(),
-            Artifact.Attribute.URL.getKey(),
-            WeaknessMetaData.Attribute.URL.getKey(),
-            Artifact.Attribute.VULNERABILITY.getKey(),
-            "Product URIs",
-            AeaaInventoryAttribute.INITIAL_CPE_URIS.getKey()
-    ));
-
     /**
-     * Formats the attributes of the given models as a horizontal markdown table using the {@link #DEFAULT_COLUMN_ORDER}.
-     * Each model is one row and each attribute is one column.
-     *
-     * @param models the models whose attributes are formatted.
-     * @return the table lines, or an empty list if no models are given.
-     * @see #formatHorizontalTable(List, List)
-     */
-    public static List<String> formatModelsHorizontalTable(List<? extends AbstractModelBase> models) {
-        return formatHorizontalTable(toAttributeMaps(models));
-    }
-
-    /**
-     * Formats the given rows as a horizontal markdown table using the {@link #DEFAULT_COLUMN_ORDER}.
+     * Formats the given rows as a horizontal markdown table, keeping the columns in the order they first appear.
      *
      * @param rows the rows to format, each mapping column names to values.
      * @return the table lines, or an empty list if no rows are given.
      * @see #formatHorizontalTable(List, List)
      */
     public static List<String> formatHorizontalTable(List<Map<String, String>> rows) {
-        return formatHorizontalTable(rows, DEFAULT_COLUMN_ORDER);
+        return formatHorizontalTable(rows, Collections.emptyList());
     }
 
     /**
@@ -131,20 +99,21 @@ public final class TableFormattingUtil {
     }
 
     /**
-     * Formats the attributes of the given models as a vertical list of attribute-value pairs.
+     * Formats the given entries as a vertical list of attribute-value pairs, keeping the attributes in the order they appear.
      *
-     * @param models the models whose attributes are formatted.
-     * @return the list lines, or an empty list if no models are given.
-     * @see #formatVerticalList(List)
+     * @param entries the entries to format, each mapping attribute names to values.
+     * @return the list lines, or an empty list if no entries are given.
+     * @see #formatVerticalList(List, List)
      */
-    public static List<String> formatModelsVerticalList(List<? extends AbstractModelBase> models) {
-        return formatVerticalList(toAttributeMaps(models));
+    public static List<String> formatVerticalList(List<Map<String, String>> entries) {
+        return formatVerticalList(entries, Collections.emptyList());
     }
 
     /**
      * Formats the given entries as a vertical list of attribute-value pairs.
      * <p>
      * Each attribute is one line and entries are separated by an empty line.
+     * Attributes listed in {@code attributeOrder} come first in that order, all others follow in the order they appear.
      * Attribute names are padded to the longest name across all entries, values are not padded.
      * Line breaks in values are replaced with {@code <br>}.
      * <h4>Example Output:</h4>
@@ -158,10 +127,11 @@ public final class TableFormattingUtil {
      * | value | Value2
      * </pre>
      *
-     * @param entries the entries to format, each mapping attribute names to values.
+     * @param entries        the entries to format, each mapping attribute names to values.
+     * @param attributeOrder the attribute names to place first, in this order.
      * @return the list lines, or an empty list if no entries are given.
      */
-    public static List<String> formatVerticalList(List<Map<String, String>> entries) {
+    public static List<String> formatVerticalList(List<Map<String, String>> entries, List<String> attributeOrder) {
         if (entries == null || entries.isEmpty()) {
             return new ArrayList<>();
         }
@@ -172,7 +142,7 @@ public final class TableFormattingUtil {
 
         final List<String> lines = new ArrayList<>();
         for (Iterator<Map<String, String>> iterator = entries.iterator(); iterator.hasNext(); ) {
-            for (Map.Entry<String, String> attribute : iterator.next().entrySet()) {
+            for (Map.Entry<String, String> attribute : orderColumns(iterator.next(), attributeOrder).entrySet()) {
                 lines.add("| " + StringUtils.rightPad(attribute.getKey(), maxKeyLength) + " | " + normalizeValue(attribute.getValue()));
             }
             if (iterator.hasNext()) {
@@ -183,23 +153,6 @@ public final class TableFormattingUtil {
         return lines;
     }
 
-    private static List<Map<String, String>> toAttributeMaps(List<? extends AbstractModelBase> models) {
-        if (models == null) {
-            return new ArrayList<>();
-        }
-        return models.stream()
-                .map(TableFormattingUtil::toAttributeMap)
-                .collect(Collectors.toList());
-    }
-
-    private static Map<String, String> toAttributeMap(AbstractModelBase model) {
-        final Map<String, String> attributes = new LinkedHashMap<>();
-        for (String attribute : model.getAttributes()) {
-            attributes.put(attribute, model.get(attribute));
-        }
-        return attributes;
-    }
-
     private static String normalizeValue(String value) {
         if (value == null) {
             return "";
@@ -207,8 +160,8 @@ public final class TableFormattingUtil {
         return value.replace("\r\n", "<br>").replace("\n", "<br>");
     }
 
-    private static Map<String, Integer> orderColumns(Map<String, Integer> attributeWidths, List<String> columnOrder) {
-        return attributeWidths.entrySet().stream()
+    private static <V> Map<String, V> orderColumns(Map<String, V> columns, List<String> columnOrder) {
+        return columns.entrySet().stream()
                 .sorted(Comparator.comparing(entry -> {
                     final int index = columnOrder.indexOf(entry.getKey());
                     return index == -1 ? Integer.MAX_VALUE : index;

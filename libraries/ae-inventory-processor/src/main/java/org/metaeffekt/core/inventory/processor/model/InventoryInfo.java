@@ -58,6 +58,11 @@ public class InventoryInfo extends AbstractModelBase {
         }
     }
 
+    @Override
+    protected AbstractModelBase.Attribute[] getDefinedAttributes() {
+        return Attribute.values();
+    }
+
     public static ArrayList<String> CORE_ATTRIBUTES = new ArrayList<>();
 
     static {

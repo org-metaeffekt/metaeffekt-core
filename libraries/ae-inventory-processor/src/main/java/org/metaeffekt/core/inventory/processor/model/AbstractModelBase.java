@@ -52,6 +52,30 @@ public abstract class AbstractModelBase implements Serializable {
     public AbstractModelBase() {
     }
 
+    /**
+     * Returns the attributes defined by this model type, in their declaration order.
+     *
+     * @return the attribute definitions of this model type.
+     */
+    protected abstract Attribute[] getDefinedAttributes();
+
+    protected List<String> getDefinedAttributeKeys() {
+        return Arrays.stream(getDefinedAttributes())
+                .map(Attribute::getKey)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Returns an unmodifiable copy of the {@link #attributeMap} that this instance contains.
+     * <p>
+     * <code>return Collections.unmodifiableMap(this.attributeMap)</code>
+     *
+     * @return an unmodifiable copy of the {@link #attributeMap} that this instance contains.
+     */
+    public Map<String, String> getAttributeMap() {
+        return Collections.unmodifiableMap(this.attributeMap);
+    }
+
     public final String get(final String key) {
         return get(key, null);
     }
@@ -61,7 +85,6 @@ public abstract class AbstractModelBase implements Serializable {
      *
      * @param key          The key to get the value for.
      * @param defaultValue The default value to use, in case the key is not associated.
-     *
      * @return The value associated with the key or defaultValue in case no value is associated. In case key is
      * <code>null</code> also <code>null</code> is returned.
      */
@@ -83,7 +106,6 @@ public abstract class AbstractModelBase implements Serializable {
      * Function to check whether a key exists.
      *
      * @param key The key to check for.
-     *
      * @return <code>true</code> if the key exists, <code>false</code> if not.
      */
     public final boolean has(final String key) {
@@ -94,7 +116,6 @@ public abstract class AbstractModelBase implements Serializable {
      * Function to check for a boolean value.
      *
      * @param key The key to get the boolean value for.
-     *
      * @return The boolean value associated with the key. Returns <code>false</code> in case the associated value is
      * not equivalent to <code>Boolean.TRUE</code> or in case key is <code>null</code>.
      */
@@ -310,10 +331,6 @@ public abstract class AbstractModelBase implements Serializable {
         return null;
     }
 
-    public void logModelAttributesVertical() {
-        TableFormattingUtil.formatModelsVerticalList(Collections.singletonList(this)).forEach(log::info);
-    }
-
     public Set<String> getSet(Artifact.Attribute attribute) {
         return createSetForKey(get(attribute));
     }
@@ -330,4 +347,42 @@ public abstract class AbstractModelBase implements Serializable {
                 map(String::trim).collect(Collectors.toSet());
     }
 
+    /**
+     * Formats the attributes of the given models as a horizontal markdown table.
+     * Each model is one row and each attribute is one column.
+     * The attributes defined by the type of the first model come first, in their declaration order.
+     *
+     * @param models the models whose attributes are formatted.
+     * @return the table lines, or an empty list if no models are given.
+     * @see TableFormattingUtil#formatHorizontalTable(List, List)
+     */
+    public static List<String> formatHorizontalTable(List<? extends AbstractModelBase> models) {
+        if (models == null || models.isEmpty()) {
+            return new ArrayList<>();
+        }
+        return TableFormattingUtil.formatHorizontalTable(models.stream().map(AbstractModelBase::getAttributeMap).collect(Collectors.toList()), models.get(0).getDefinedAttributeKeys());
+    }
+
+    /**
+     * Formats the attributes of the given models as a vertical list of attribute-value pairs.
+     * The attributes defined by the type of the first model come first, in their declaration order.
+     *
+     * @param models the models whose attributes are formatted.
+     * @return the list lines, or an empty list if no models are given.
+     * @see TableFormattingUtil#formatVerticalList(List, List)
+     */
+    public static List<String> formatVerticalList(List<? extends AbstractModelBase> models) {
+        if (models == null || models.isEmpty()) {
+            return new ArrayList<>();
+        }
+        return TableFormattingUtil.formatVerticalList(models.stream().map(AbstractModelBase::getAttributeMap).collect(Collectors.toList()), models.get(0).getDefinedAttributeKeys());
+    }
+
+    public void logModelAttributesVertical() {
+        formatVerticalList(Collections.singletonList(this)).forEach(log::info);
+    }
+
+    public void formatHorizontalTable() {
+        formatHorizontalTable(Collections.singletonList(this)).forEach(log::info);
+    }
 }
