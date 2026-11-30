@@ -17,6 +17,7 @@ package org.metaeffekt.core.inventory.processor.model;
 
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.metaeffekt.core.util.TableFormattingUtil;
 
 import java.io.Serializable;
 import java.util.*;
@@ -310,17 +311,7 @@ public abstract class AbstractModelBase implements Serializable {
     }
 
     public void logModelAttributesVertical() {
-        logModelAttributesVertical(40, -1);
-    }
-
-    public void logModelAttributesVertical(int keyLength) {
-        logModelAttributesVertical(keyLength, -1);
-    }
-
-    protected void logModelAttributesVertical(int keyIndent, int valueIndent) {
-        for (String attribute : this.getAttributes()) {
-            log.info("| {} | {}", StringUtils.rightPad(attribute, keyIndent), valueIndent == -1 ? get(attribute) : StringUtils.rightPad(get(attribute), valueIndent) + " |");
-        }
+        TableFormattingUtil.formatModelsVerticalList(Collections.singletonList(this)).forEach(log::info);
     }
 
     public Set<String> getSet(Artifact.Attribute attribute) {

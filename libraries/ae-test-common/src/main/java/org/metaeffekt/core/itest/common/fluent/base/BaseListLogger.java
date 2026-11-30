@@ -17,7 +17,7 @@
 package org.metaeffekt.core.itest.common.fluent.base;
 
 import org.metaeffekt.core.inventory.processor.model.AbstractModelBase;
-import org.metaeffekt.core.inventory.processor.model.Inventory;
+import org.metaeffekt.core.util.TableFormattingUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -60,7 +60,7 @@ public interface BaseListLogger<T extends AbstractModelBase, SELF extends BaseLi
     @SuppressWarnings("unchecked")
     default SELF logListWithAllAttributes() {
         LOG.info("LIST " + getDescription());
-        Inventory.logModelAttributesHorizontalTable(getItemList());
+        TableFormattingUtil.formatModelsHorizontalTable(getItemList()).forEach(LOG::info);
         return (SELF) this;
     }
 }
