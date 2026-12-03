@@ -21,7 +21,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.metaeffekt.core.inventory.InventoryUtils;
-import org.slf4j.event.Level;
 
 import java.io.File;
 import java.io.IOException;
@@ -2140,18 +2139,21 @@ public class Inventory implements Serializable {
             }
 
         } else { // candidateCount > 1
-            final Level level = pickFirstWhenAmbiguous ? Level.DEBUG : Level.WARN;
             final String handlingLogString = pickFirstWhenAmbiguous
                     ? "picking first asset [" + primaryAssetCandidates.get(0).get(AssetMetaData.Attribute.ASSET_ID) + "] from candidates"
                     : "cannot select a unique asset";
 
+            final String message;
             if (idGiven) {
-                log.atLevel(level).log("Primary asset id [{}] matches multiple ({}) assets, likely a duplication of assets, {}.", primaryAssetId, candidateCount, handlingLogString);
+                message = "Primary asset id [" + primaryAssetId + "] matches multiple (" + candidateCount + ") assets, likely a duplication of assets, " + handlingLogString + ".";
             } else if (primaryAssetCandidates.get(0).isPrimary()) {
-                log.atLevel(level).log("Inventory contains {} assets marked as primary, {}. Available: {}", candidateCount, handlingLogString, this.describeInventoryAssetsForPrimaryAsset());
+                message = "Inventory contains " + candidateCount + " assets marked as primary, " + handlingLogString + ". Available: " + this.describeInventoryAssetsForPrimaryAsset();
             } else {
-                log.atLevel(level).log("Inventory contains {} assets and none is marked as primary, {}. Available: {}", candidateCount, handlingLogString, this.describeInventoryAssetsForPrimaryAsset());
+                message = "Inventory contains " + candidateCount + " assets and none is marked as primary, " + handlingLogString + ". Available: " + this.describeInventoryAssetsForPrimaryAsset();
             }
+
+            if (pickFirstWhenAmbiguous) log.debug("{}", message);
+            else log.warn("{}", message);
 
             if (pickFirstWhenAmbiguous) {
                 return Optional.of(primaryAssetCandidates.get(0));
