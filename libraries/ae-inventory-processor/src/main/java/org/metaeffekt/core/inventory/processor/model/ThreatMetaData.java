@@ -104,6 +104,24 @@ public class ThreatMetaData extends AbstractModelBase {
     }
 
     /**
+     * @return The derived string qualifier for this instance.
+     */
+    public String deriveQualifier() {
+        StringBuilder sb = new StringBuilder();
+        sb.append(get(ThreatMetaData.Attribute.ID));
+        return sb.toString();
+    }
+
+    /**
+     * The compare string representations is built from the core attributes.
+     *
+     * @return String to compare component patterns.
+     */
+    public String createCompareStringRepresentation() {
+        return createCompareStringRepresentation(CORE_ATTRIBUTES);
+    }
+
+    /**
      * Validates that the mandatory attributes of a component are set.
      *
      * @return Boolean indicating whether the instance is valid.
