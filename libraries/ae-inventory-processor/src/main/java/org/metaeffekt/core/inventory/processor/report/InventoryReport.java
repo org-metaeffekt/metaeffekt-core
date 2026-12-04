@@ -271,6 +271,9 @@ public class InventoryReport {
         // transfer inventory info
         projectInventory.inheritInventoryInfo(localInventory, false);
 
+        // transfer threats information
+        projectInventory.inheritThreatMetaData(localInventory, false);
+
         localInventory.sortArtifacts();
 
         final List<Artifact> list = localInventory.getArtifacts();
