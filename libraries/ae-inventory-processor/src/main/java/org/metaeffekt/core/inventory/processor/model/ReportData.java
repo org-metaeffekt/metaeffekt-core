@@ -62,6 +62,11 @@ public class ReportData extends AbstractModelBase {
         }
     }
 
+    @Override
+    protected AbstractModelBase.Attribute[] getDefinedAttributes() {
+        return Attribute.values();
+    }
+
     /**
      * Defines the core attributes. Used for logging and ordering.
      */
@@ -127,5 +132,4 @@ public class ReportData extends AbstractModelBase {
     public String getId() {
         return get(Attribute.ID);
     }
-
 }

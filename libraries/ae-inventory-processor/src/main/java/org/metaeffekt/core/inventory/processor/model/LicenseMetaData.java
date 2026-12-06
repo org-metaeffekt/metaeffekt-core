@@ -294,4 +294,9 @@ public class LicenseMetaData extends AbstractModelBase {
             return key;
         }
     }
+
+    @Override
+    protected AbstractModelBase.Attribute[] getDefinedAttributes() {
+        return Attribute.values();
+    }
 }

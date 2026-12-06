@@ -69,6 +69,11 @@ public class ThreatMetaData extends AbstractModelBase {
         }
     }
 
+    @Override
+    protected AbstractModelBase.Attribute[] getDefinedAttributes() {
+        return Attribute.values();
+    }
+
     /**
      * Defines the minimum set of attributes for serialization. The order is not relevant.
      */
@@ -112,5 +117,4 @@ public class ThreatMetaData extends AbstractModelBase {
         if (StringUtils.isEmpty(get(ThreatMetaData.Attribute.ID))) return false;
         return true;
     }
-
 }

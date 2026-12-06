@@ -66,6 +66,11 @@ public class AttackPatternMetaData extends AbstractModelBase {
         }
     }
 
+    @Override
+    protected AbstractModelBase.Attribute[] getDefinedAttributes() {
+        return Attribute.values();
+    }
+
     /**
      * Defines the minimum set of attributes for serialization. The order is not relevant.
      */

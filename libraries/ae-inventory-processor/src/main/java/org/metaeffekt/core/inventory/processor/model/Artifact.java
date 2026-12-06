@@ -148,6 +148,11 @@ public class Artifact extends AbstractModelBase {
         }
     }
 
+    @Override
+    protected AbstractModelBase.Attribute[] getDefinedAttributes() {
+        return Attribute.values();
+    }
+
     /**
      * Defines the minimum set of attributes for serialization. The order is not relevant.
      */
@@ -828,5 +833,4 @@ public class Artifact extends AbstractModelBase {
 
         return false;
     }
-
 }
