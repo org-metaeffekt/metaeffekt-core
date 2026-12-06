@@ -1,7 +1,7 @@
 echo BUILDING RELEASE version: $1, jira: $2
 set -e
 
-export CORE_BRANCH_VERSION=HEAD-SNAPSHOT
+export CORE_BRANCH_VERSION=0.160-SNAPSHOT
 
 if [ -z "$1" ]; then
   echo "Missing parameter: Provide the version of the release as first parameter."
