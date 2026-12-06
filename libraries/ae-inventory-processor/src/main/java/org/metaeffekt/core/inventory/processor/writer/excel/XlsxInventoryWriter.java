@@ -15,6 +15,7 @@
  */
 package org.metaeffekt.core.inventory.processor.writer.excel;
 
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.util.TempFile;
@@ -34,6 +35,7 @@ import java.util.*;
 
 import static org.metaeffekt.core.inventory.processor.model.InventorySerializationContext.*;
 
+@Slf4j
 public class XlsxInventoryWriter extends AbstractXlsxInventoryWriter {
 
     private static final CustomTempFileCreationStrategy CUSTOM_TEMP_FILE_CREATION_STRATEGY = new CustomTempFileCreationStrategy();
@@ -42,7 +44,18 @@ public class XlsxInventoryWriter extends AbstractXlsxInventoryWriter {
     }
 
     public void writeInventory(Inventory inventory, File file) throws IOException {
-        final SXSSFWorkbook workbook = new SXSSFWorkbook(null, 100, true, true);
+        try {
+            writeInventory(inventory, file, true);
+        } catch (NegativeArraySizeException e) {
+            // AE-2742: large inventories may overflow the byte array used by Apache POI to store the strings table (compression) and throw during the write
+            log.warn("Shared strings table of inventory exceeds the maximum array size, writing again with inline strings: file://{}", file.getAbsolutePath());
+            System.gc();
+            writeInventory(inventory, file, false);
+        }
+    }
+
+    private void writeInventory(Inventory inventory, File file, boolean useSharedStringsTable) throws IOException {
+        final SXSSFWorkbook workbook = new SXSSFWorkbook(null, 100, true, useSharedStringsTable);
         final XlsxXSSFInventorySheetCellStylers stylers = new XlsxXSSFInventorySheetCellStylers(workbook);
 
         writeArtifacts(inventory, workbook, stylers);
