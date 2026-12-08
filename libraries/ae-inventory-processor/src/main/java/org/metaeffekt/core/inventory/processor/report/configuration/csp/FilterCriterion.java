@@ -76,6 +76,15 @@ public class FilterCriterion<T> {
         public boolean matches(String value) {
             return this.value.equalsIgnoreCase(value);
         }
+
+        public static FilterCriterion<String> parse(String field, String rawJson, List<ProcessMisconfiguration> errors) {
+            return FilterCriterion.parse(field, rawJson, element -> {
+                if (element instanceof String string) {
+                    return new Literal(string);
+                }
+                throw new IllegalArgumentException("Expected a string or \"" + WILDCARD + "\"");
+            }, errors);
+        }
     }
 
     @Getter
@@ -91,11 +100,44 @@ public class FilterCriterion<T> {
             if (max != null && value > max) return false;
             return true;
         }
+
+        public static FilterCriterion<Double> parse(String field, String rawJson, CvssSeverityRanges ranges, List<ProcessMisconfiguration> errors) {
+            return FilterCriterion.parse(field, rawJson, element -> {
+                if (element instanceof String string) {
+                    final CvssSeverityRanges.SeverityRange range = ranges.getRangeByNameInsensitive(string);
+                    if (range == CvssSeverityRanges.UNDEFINED_SEVERITY_RANGE) {
+                        throw new IllegalArgumentException("Unknown severity category, must be one of [" + ranges.getRangeNames() + "]");
+                    }
+                    return new Range(range.getFloor(), range.getCeil());
+                }
+
+                if (element instanceof JSONObject json) {
+                    for (String key : json.keySet()) {
+                        if (!"min".equals(key) && !"max".equals(key)) {
+                            throw new IllegalArgumentException("Unknown key [" + key + "], expected [min] and/or [max]");
+                        }
+                    }
+                    if (json.isEmpty()) {
+                        throw new IllegalArgumentException("Range must define [min] and/or [max]");
+                    }
+
+                    final Double min = json.has("min") ? json.getDouble("min") : null;
+                    final Double max = json.has("max") ? json.getDouble("max") : null;
+                    if (min != null && max != null && min > max) {
+                        throw new IllegalArgumentException("[min] must not be greater than [max]");
+                    }
+
+                    return new Range(min, max);
+                }
+
+                throw new IllegalArgumentException("Expected \"" + WILDCARD + "\", a severity category or a {\"min\", \"max\"} range");
+            }, errors);
+        }
     }
 
     /**
      * Intended calling structure:
-     * <code>FilterCriterion.requireNoErrors(errors -> FilterCriterion.parseStrings("prop", raw, errors))</code>
+     * <code>FilterCriterion.requireNoErrors(errors -> FilterCriterion.Literal.parse("prop", raw, errors))</code>
      *
      * @param parser The function to turn the raw input into a parsed {@link FilterCriterion} instance. Provides an error list to pass to the concrete parsing method.
      * @param <T>    The generic type contained in the {@link FilterCriterion}
@@ -141,47 +183,5 @@ public class FilterCriterion<T> {
         }
 
         return new FilterCriterion<>(Collections.unmodifiableList(entries));
-    }
-
-    public static FilterCriterion<String> parseStrings(String field, String rawJson, List<ProcessMisconfiguration> errors) {
-        return parse(field, rawJson, element -> {
-            if (element instanceof String) {
-                return new Literal((String) element);
-            }
-            throw new IllegalArgumentException("Expected a string or \"" + WILDCARD + "\"");
-        }, errors);
-    }
-
-    public static FilterCriterion<Double> parseNumbers(String field, String rawJson, CvssSeverityRanges ranges, List<ProcessMisconfiguration> errors) {
-        return parse(field, rawJson, element -> {
-            if (element instanceof String string) {
-                final CvssSeverityRanges.SeverityRange range = ranges.getRangeByNameInsensitive(string);
-                if (range == CvssSeverityRanges.UNDEFINED_SEVERITY_RANGE) {
-                    throw new IllegalArgumentException("Unknown severity category, must be one of [" + ranges.getRangeNames() + "]");
-                }
-                return new Range(range.getFloor(), range.getCeil());
-            }
-
-            if (element instanceof JSONObject json) {
-                for (String key : json.keySet()) {
-                    if (!"min".equals(key) && !"max".equals(key)) {
-                        throw new IllegalArgumentException("Unknown key [" + key + "], expected [min] and/or [max]");
-                    }
-                }
-                if (json.isEmpty()) {
-                    throw new IllegalArgumentException("Range must define [min] and/or [max]");
-                }
-
-                final Double min = json.has("min") ? json.getDouble("min") : null;
-                final Double max = json.has("max") ? json.getDouble("max") : null;
-                if (min != null && max != null && min > max) {
-                    throw new IllegalArgumentException("[min] must not be greater than [max]");
-                }
-
-                return new Range(min, max);
-            }
-
-            throw new IllegalArgumentException("Expected \"" + WILDCARD + "\", a severity category or a {\"min\", \"max\"} range");
-        }, errors);
     }
 }

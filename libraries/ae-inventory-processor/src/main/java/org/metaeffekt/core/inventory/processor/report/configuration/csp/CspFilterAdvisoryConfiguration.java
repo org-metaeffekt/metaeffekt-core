@@ -57,6 +57,6 @@ public class CspFilterAdvisoryConfiguration extends ProcessConfiguration {
 
     public FilterCriterion<String> getTypesCriterion() {
         return accessCachedProperty("types", types,
-                raw -> FilterCriterion.requireNoErrors(errors -> FilterCriterion.parseStrings("types", raw, errors)));
+                raw -> FilterCriterion.requireNoErrors(errors -> FilterCriterion.Literal.parse("types", raw, errors)));
     }
 }
