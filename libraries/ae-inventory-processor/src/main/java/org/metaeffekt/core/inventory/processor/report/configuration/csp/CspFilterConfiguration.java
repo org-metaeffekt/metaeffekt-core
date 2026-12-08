@@ -60,12 +60,16 @@ import java.util.List;
 public class CspFilterConfiguration extends ProcessConfiguration {
 
     /**
-     * Criteria removing vulnerabilities, see {@link CspFilterVulnerabilityConfiguration}.
+     * Criteria removing vulnerabilities.
+     *
+     * @see CspFilterVulnerabilityConfiguration
      */
     private CspFilterVulnerabilityConfiguration vulnerability = new CspFilterVulnerabilityConfiguration();
 
     /**
-     * Criteria removing advisories, see {@link CspFilterAdvisoryConfiguration}.
+     * Criteria removing advisories.
+     *
+     * @see CspFilterAdvisoryConfiguration
      */
     private CspFilterAdvisoryConfiguration advisory = new CspFilterAdvisoryConfiguration();
 
