@@ -65,21 +65,31 @@ public class DocumentPart {
      */
     private Map<String, String> content;
 
+    /**
+     * Optional preset name scoped to {@link #documentPartType} (e.g. "vulnerability", "exploitability", "summary", "periodic").
+     */
+    private String preset;
+
     public DocumentPart(String identifier, List<InventoryContext> inventoryContexts, DocumentPartType documentPartType, Map<String, String> params) {
-        this(identifier, inventoryContexts, documentPartType, params, null, null);
+        this(identifier, inventoryContexts, documentPartType, params, null, null, null);
     }
 
     public DocumentPart(String identifier, List<InventoryContext> inventoryContexts, DocumentPartType documentPartType, Map<String, String> params, List<String> files) {
-        this(identifier, inventoryContexts, documentPartType, params, files, null);
+        this(identifier, inventoryContexts, documentPartType, params, files, null, null);
     }
 
     public DocumentPart(String identifier, List<InventoryContext> inventoryContexts, DocumentPartType documentPartType, Map<String, String> params, List<String> files, Map<String, String> content) {
+        this(identifier, inventoryContexts, documentPartType, params, files, content, null);
+    }
+
+    public DocumentPart(String identifier, List<InventoryContext> inventoryContexts, DocumentPartType documentPartType, Map<String, String> params, List<String> files, Map<String, String> content, String preset) {
         this.inventoryContexts = inventoryContexts;
         this.documentPartType = documentPartType;
         this.params = params;
         this.identifier = identifier;
         this.files = files;
         this.content = content;
+        this.preset = preset;
     }
 
     public void validate() {
@@ -96,6 +106,9 @@ public class DocumentPart {
         if (documentPartType == null) {
             throw new IllegalStateException("The part type must be specified.");
         }
+
+        // validate optional preset against the part type
+        PartPresetRegistry.validatePreset(documentPartType, preset);
 
         if (documentPartType == DocumentPartType.CUSTOM_CONTENT) {
             boolean hasFiles = files != null && !files.isEmpty();

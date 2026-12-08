@@ -25,6 +25,8 @@ import org.metaeffekt.core.document.model.DocumentDescriptor;
 import org.metaeffekt.core.document.model.DocumentPart;
 import org.metaeffekt.core.document.model.DocumentPartType;
 import org.metaeffekt.core.document.model.DocumentType;
+import org.metaeffekt.core.document.model.PartPreset;
+import org.metaeffekt.core.document.model.PartPresetRegistry;
 import org.metaeffekt.core.inventory.processor.InventorySeparator;
 import org.metaeffekt.core.inventory.processor.filescan.FileRef;
 import org.metaeffekt.core.inventory.processor.model.AssetMetaData;
@@ -177,6 +179,7 @@ public class DocumentDescriptorReportGenerator {
                             new HashMap<>(documentPart.getParams() != null ? documentPart.getParams() : Collections.emptyMap())
                     );
                     newPart.setParentIdentifier(documentPart.getIdentifier());
+                    newPart.setPreset(documentPart.getPreset());
                     newParts.add(newPart);
                 }
             } else {
@@ -232,17 +235,7 @@ public class DocumentDescriptorReportGenerator {
                 }
             } else if (documentPart.getDocumentPartType() == DocumentPartType.CONTEXT) {
                 // For parts like CONTEXT that do not require an inventory
-                Map<String, String> mergedParams;
-
-                if (documentPart.getParams() != null && documentDescriptor.getParams() != null) {
-                    mergedParams = mergeParams(documentDescriptor.getParams(), documentPart.getParams());
-                } else if (documentPart.getParams() != null) {
-                    mergedParams = new HashMap<>(documentPart.getParams());
-                } else if (documentDescriptor.getParams() != null) {
-                    mergedParams = new HashMap<>(documentDescriptor.getParams());
-                } else {
-                    mergedParams = new HashMap<>();
-                }
+                Map<String, String> mergedParams = resolveEffectiveParams(documentPart, documentDescriptor);
 
                 ReportConfigurationParameters configParams = buildReportConfiguration(documentPart, documentDescriptor, mergedParams);
 
@@ -262,17 +255,7 @@ public class DocumentDescriptorReportGenerator {
                     // validate each inventoryContext before processing
                     inventoryContext.validate();
 
-                    Map<String, String> mergedParams;
-
-                    if (documentPart.getParams() != null && documentDescriptor.getParams() != null) {
-                        mergedParams = mergeParams(documentDescriptor.getParams(), documentPart.getParams());
-                    } else if (documentPart.getParams() != null) {
-                        mergedParams = new HashMap<>(documentPart.getParams());
-                    } else if (documentDescriptor.getParams() != null) {
-                        mergedParams = new HashMap<>(documentDescriptor.getParams());
-                    } else {
-                        mergedParams = new HashMap<>();
-                    }
+                    Map<String, String> mergedParams = resolveEffectiveParams(documentPart, documentDescriptor);
 
                     ReportConfigurationParameters configParams = buildReportConfiguration(documentPart, documentDescriptor, mergedParams);
 
@@ -407,11 +390,22 @@ public class DocumentDescriptorReportGenerator {
         report.setSecurityPolicy(securityPolicy.loadConfiguration());
     }
 
-    private static Map<String, String> mergeParams(Map<String, String> globalParams, Map<String, String> partParams) {
-        Map<String, String> mergedParams = new HashMap<>(globalParams);
-        mergedParams.putAll(partParams);
+    static Map<String, String> resolveEffectiveParams(DocumentPart documentPart, DocumentDescriptor documentDescriptor) {
+        PartPresetRegistry.validateDocumentLevelParams(documentDescriptor.getParams());
 
-        return mergedParams;
+        Map<String, String> effectiveParams = new HashMap<>();
+        if (documentDescriptor.getParams() != null) {
+            effectiveParams.putAll(documentDescriptor.getParams());
+        }
+        effectiveParams.putAll(PartPresetRegistry.getBaseDefaults(documentPart.getDocumentPartType()));
+        if (documentPart.getPreset() != null) {
+            PartPreset preset = PartPresetRegistry.getPreset(documentPart.getDocumentPartType(), documentPart.getPreset());
+            effectiveParams.putAll(preset.getDefaultParams());
+        }
+        if (documentPart.getParams() != null) {
+            effectiveParams.putAll(documentPart.getParams());
+        }
+        return effectiveParams;
     }
 
     public static String resolveAgainstBasePath(String filePath, String basePath) {
@@ -490,63 +484,10 @@ public class DocumentDescriptorReportGenerator {
 
             case CONTEXT:
                 builder.documentContextEnabled(true);
-                if (documentDescriptor.getDocumentType() == DocumentType.VULNERABILITY_REPORT ||
-                        documentDescriptor.getDocumentType() == DocumentType.PERIODIC_VULNERABILITY_REPORT) {
-                    mergedParams.putIfAbsent("document.context.remediation.enabled", "true");
-                    mergedParams.putIfAbsent("document.context.prioritization.enabled", "true");
-                    mergedParams.putIfAbsent("document.context.threshold.enabled", "true");
-                    mergedParams.putIfAbsent("document.context.metrics.epss.enabled", "true");
-                    mergedParams.putIfAbsent("document.context.assessment.status.enabled", "true");
-                } else if (documentDescriptor.getDocumentType() == DocumentType.VULNERABILITY_SUMMARY_REPORT) {
-                    mergedParams.putIfAbsent("document.context.remediation.enabled", "false");
-                    mergedParams.putIfAbsent("document.context.prioritization.enabled", "false");
-                    mergedParams.putIfAbsent("document.context.threshold.enabled", "false");
-                    mergedParams.putIfAbsent("document.context.metrics.epss.enabled", "false");
-                    mergedParams.putIfAbsent("document.context.assessment.status.enabled", "true");
-
-                }
-                if (documentDescriptor.getDocumentType() == DocumentType.PERIODIC_VULNERABILITY_REPORT) {
-                    mergedParams.putIfAbsent("document.context.intro.key", "document.context.intro.periodic.report");
-                    mergedParams.putIfAbsent("document.context.assessment.status.enabled", "true");
-                } else if (documentDescriptor.getDocumentType() == DocumentType.VULNERABILITY_SUMMARY_REPORT) {
-                    mergedParams.putIfAbsent("document.context.assessment.status.enabled", "true");
-                    mergedParams.putIfAbsent("document.context.intro.key", "document.context.intro.summary.report");
-                } else if (documentDescriptor.getDocumentType() == DocumentType.VULNERABILITY_REPORT) {
-                    mergedParams.putIfAbsent("document.context.assessment.status.enabled", "true");
-                    mergedParams.putIfAbsent("document.context.intro.key", "document.context.intro.vulnerability.report");
-                } else if (documentDescriptor.getDocumentType() == DocumentType.EXPLOITABILITY_REPORT) {
-                    mergedParams.putIfAbsent("document.context.intro.key", "document.context.intro.exploitability.report");
-                    mergedParams.putIfAbsent("document.context.assessment.status.enabled", "false");
-                    mergedParams.putIfAbsent("document.context.exploitability.enabled", "true");
-                    mergedParams.putIfAbsent("document.context.remediation.enabled", "true");
-                    mergedParams.putIfAbsent("document.context.prioritization.enabled", "true");
-                    mergedParams.putIfAbsent("document.context.metrics.epss.enabled", "true");
-                }
                 break;
 
             case PURPOSE:
                 builder.documentPurposeEnabled(true);
-                if (documentDescriptor.getDocumentType() == DocumentType.PERIODIC_VULNERABILITY_REPORT) {
-                    mergedParams.putIfAbsent("document.purpose.intro.key", "document.purpose.intro.periodic");
-                    mergedParams.putIfAbsent("document.purpose.query.period.enabled", "true");
-                    mergedParams.putIfAbsent("document.purpose.subcomponent.enabled", "false");
-                    mergedParams.putIfAbsent("document.purpose.external.data.enabled", "true");
-                } else if (documentDescriptor.getDocumentType() == DocumentType.VULNERABILITY_SUMMARY_REPORT) {
-                    mergedParams.putIfAbsent("document.purpose.intro.key", "document.purpose.intro.summary");
-                    mergedParams.putIfAbsent("document.purpose.query.period.enabled", "false");
-                    mergedParams.putIfAbsent("document.purpose.subcomponent.enabled", "false");
-                    mergedParams.putIfAbsent("document.purpose.external.data.enabled", "false");
-                } else if (documentDescriptor.getDocumentType() == DocumentType.VULNERABILITY_REPORT) {
-                    mergedParams.putIfAbsent("document.purpose.intro.key", "document.purpose.intro.vulnerability");
-                    mergedParams.putIfAbsent("document.purpose.query.period.enabled", "false");
-                    mergedParams.putIfAbsent("document.purpose.subcomponent.enabled", "true");
-                    mergedParams.putIfAbsent("document.purpose.external.data.enabled", "true");
-                } else if (documentDescriptor.getDocumentType() == DocumentType.EXPLOITABILITY_REPORT) {
-                    mergedParams.putIfAbsent("document.purpose.intro.key", "document.purpose.intro.exploitability");
-                    mergedParams.putIfAbsent("document.purpose.query.period.enabled", "false");
-                    mergedParams.putIfAbsent("document.purpose.subcomponent.enabled", "true");
-                    mergedParams.putIfAbsent("document.purpose.external.data.enabled", "true");
-                }
                 break;
 
             case NOTICE:
