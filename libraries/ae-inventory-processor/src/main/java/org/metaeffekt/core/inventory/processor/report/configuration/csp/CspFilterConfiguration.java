@@ -19,8 +19,11 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 import org.metaeffekt.core.inventory.processor.configuration.ProcessConfiguration;
+import org.metaeffekt.core.inventory.processor.configuration.ProcessMisconfiguration;
 import org.metaeffekt.core.inventory.processor.report.configuration.CentralSecurityPolicyConfiguration;
 import org.metaeffekt.core.inventory.processor.report.configuration.CspLoader;
+
+import java.util.List;
 
 /**
  * Configured in the <code>filter</code> of the {@link CentralSecurityPolicyConfiguration}, deciding which vulnerabilities and advisories are to be removed from an inventory.
@@ -65,4 +68,10 @@ public class CspFilterConfiguration extends ProcessConfiguration {
      * Criteria removing advisories, see {@link CspFilterAdvisoryConfiguration}.
      */
     private CspFilterAdvisoryConfiguration advisory = new CspFilterAdvisoryConfiguration();
+
+    @Override
+    protected void collectMisconfigurations(List<ProcessMisconfiguration> misconfigurations) {
+        misconfigurations.addAll(this.vulnerability.collectMisconfigurations());
+        misconfigurations.addAll(this.advisory.collectMisconfigurations());
+    }
 }

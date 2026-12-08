@@ -25,6 +25,7 @@ import org.metaeffekt.core.security.cvss.CvssSeverityRanges;
 
 import java.util.*;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 @Getter
@@ -55,6 +56,8 @@ public class FilterCriterion<T> {
         if (values == null) return false;
         return values.stream().filter(Objects::nonNull).anyMatch(value -> entries.stream().anyMatch(entry -> entry.matches(value)));
     }
+
+    // SECTION: Entry definitions
 
     public interface Entry<T> {
         boolean matches(T value);
@@ -135,6 +138,8 @@ public class FilterCriterion<T> {
         }
     }
 
+    // SECTION: Utilities
+
     /**
      * Intended calling structure:
      * <code>FilterCriterion.requireNoErrors(errors -> FilterCriterion.Literal.parse("prop", raw, errors))</code>
@@ -147,9 +152,33 @@ public class FilterCriterion<T> {
         final List<ProcessMisconfiguration> errors = new ArrayList<>();
         final FilterCriterion<T> criterion = parser.apply(errors);
         if (!errors.isEmpty()) {
-            throw new IllegalArgumentException(errors.stream().map(ProcessMisconfiguration::toString).collect(Collectors.joining(", ")));
+            throw new InvalidCriterionException(errors);
         }
         return criterion;
+    }
+
+    public static void validate(Supplier<?> getter, List<ProcessMisconfiguration> misconfigurations) {
+        try {
+            getter.get();
+        } catch (IllegalArgumentException e) {
+            for (Throwable cause = e; cause != null; cause = cause.getCause()) {
+                if (cause instanceof InvalidCriterionException invalid) {
+                    misconfigurations.addAll(invalid.getMisconfigurations());
+                    return;
+                }
+            }
+            throw e;
+        }
+    }
+
+    @Getter
+    public static class InvalidCriterionException extends IllegalArgumentException {
+        private final List<ProcessMisconfiguration> misconfigurations;
+
+        public InvalidCriterionException(List<ProcessMisconfiguration> misconfigurations) {
+            super(misconfigurations.stream().map(ProcessMisconfiguration::toString).collect(Collectors.joining(", ")));
+            this.misconfigurations = misconfigurations;
+        }
     }
 
     public static <T> FilterCriterion<T> parse(String field, String rawJson, Function<Object, Entry<T>> entryParser, List<ProcessMisconfiguration> errors) {

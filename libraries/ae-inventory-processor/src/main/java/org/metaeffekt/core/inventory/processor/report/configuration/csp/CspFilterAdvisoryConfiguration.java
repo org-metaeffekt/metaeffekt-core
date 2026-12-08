@@ -21,7 +21,10 @@ import lombok.experimental.Accessors;
 import org.metaeffekt.core.inventory.processor.configuration.ProcessConfiguration;
 import org.metaeffekt.core.inventory.processor.configuration.ProcessConfigurationProperty;
 import org.metaeffekt.core.inventory.processor.configuration.converter.JsonArrayConverter;
+import org.metaeffekt.core.inventory.processor.configuration.ProcessMisconfiguration;
 import org.metaeffekt.core.inventory.processor.report.configuration.CentralSecurityPolicyConfiguration;
+
+import java.util.List;
 
 /**
  * Node <code>filter.advisory</code> of the {@link CentralSecurityPolicyConfiguration}.<br>
@@ -57,6 +60,11 @@ public class CspFilterAdvisoryConfiguration extends ProcessConfiguration {
 
     public FilterCriterion<String> getTypesCriterion() {
         return accessCachedProperty("types", types,
-                raw -> FilterCriterion.requireNoErrors(errors -> FilterCriterion.Literal.parse("types", raw, errors)));
+                raw -> FilterCriterion.requireNoErrors(errors -> FilterCriterion.Literal.parse("filter.advisory.types", raw, errors)));
+    }
+
+    @Override
+    protected void collectMisconfigurations(List<ProcessMisconfiguration> misconfigurations) {
+        FilterCriterion.validate(this::getTypesCriterion, misconfigurations);
     }
 }
