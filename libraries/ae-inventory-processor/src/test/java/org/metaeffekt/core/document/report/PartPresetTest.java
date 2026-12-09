@@ -291,5 +291,103 @@ public class PartPresetTest {
         DocumentPart unsupportedPartType = new DocumentPart("annex", createInventoryContexts(), DocumentPartType.ANNEX, Collections.emptyMap(), null, null, PartPresetRegistry.PRESET_VULNERABILITY);
         IllegalStateException exUnsupported = assertThrows(IllegalStateException.class, unsupportedPartType::validate);
         assertTrue(exUnsupported.getMessage().contains("does not support presets"));
+
+        DocumentPart unsupportedExploitStats = new DocumentPart("expl-stats", createInventoryContexts(), DocumentPartType.EXPLOITABILITY_STATISTICS_REPORT, Collections.emptyMap(), null, null, PartPresetRegistry.PRESET_VULNERABILITY);
+        IllegalStateException exExplStats = assertThrows(IllegalStateException.class, unsupportedExploitStats::validate);
+        assertTrue(exExplStats.getMessage().contains("does not support presets"));
+
+        DocumentPart unknownStatsPreset = new DocumentPart("vuln-stats", createInventoryContexts(), DocumentPartType.VULNERABILITY_STATISTICS_REPORT, Collections.emptyMap(), null, null, "exploitability");
+        IllegalStateException exUnknownStats = assertThrows(IllegalStateException.class, unknownStatsPreset::validate);
+        assertTrue(exUnknownStats.getMessage().contains("Unsupported preset 'exploitability'"));
+    }
+
+    @Test
+    public void testVulnerabilityStatisticsBaseDefaultsPresetsAndOverrides() {
+        DocumentDescriptor descriptor = createDescriptor(DocumentType.ANNEX, new HashMap<>());
+
+        // Base defaults (no preset): aligns with vulnerability preset until preset becomes required
+        DocumentPart baseStats = new DocumentPart("s-base", createInventoryContexts(), DocumentPartType.VULNERABILITY_STATISTICS_REPORT, Collections.emptyMap());
+        Map<String, String> base = DocumentDescriptorReportGenerator.resolveEffectiveParams(baseStats, descriptor);
+        assertEquals("vulnerability-overview.title.default", base.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_TITLE_KEY));
+        assertEquals("vulnerability-overview.none.text.default", base.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_NONE_TEXT_KEY));
+        assertEquals("vulnerability-overview.report.derived-info.default", base.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_REPORT_DERIVED_INFO_KEY));
+        assertEquals("vulnerability-overview.report.derived-status.default", base.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_REPORT_DERIVED_STATUS_KEY));
+        assertEquals("true", base.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_CHARTS_INTRO_ENABLED));
+        assertEquals("true", base.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_CHARTS_ENABLED));
+        assertEquals("true", base.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_CHARTS_BASED_ON_ENABLED));
+        assertEquals("true", base.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_DERIVED_INFO_ENABLED));
+        assertEquals("true", base.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_TABLES_ENABLED));
+
+        // vulnerability preset
+        DocumentPart vulnStats = new DocumentPart("s-vuln", createInventoryContexts(), DocumentPartType.VULNERABILITY_STATISTICS_REPORT, Collections.emptyMap(), null, null, PartPresetRegistry.PRESET_VULNERABILITY);
+        Map<String, String> vuln = DocumentDescriptorReportGenerator.resolveEffectiveParams(vulnStats, descriptor);
+        assertEquals("vulnerability-overview.title.vulnerability", vuln.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_TITLE_KEY));
+        assertEquals("vulnerability-overview.report.derived-info", vuln.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_REPORT_DERIVED_INFO_KEY));
+        assertEquals("true", vuln.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_CHARTS_INTRO_ENABLED));
+        assertEquals("true", vuln.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_CHARTS_ENABLED));
+        assertEquals("true", vuln.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_CHARTS_BASED_ON_ENABLED));
+        assertEquals("true", vuln.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_DERIVED_INFO_ENABLED));
+        assertEquals("true", vuln.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_TABLES_ENABLED));
+
+        // summary preset
+        DocumentPart sumStats = new DocumentPart("s-sum", createInventoryContexts(), DocumentPartType.VULNERABILITY_STATISTICS_REPORT, Collections.emptyMap(), null, null, PartPresetRegistry.PRESET_SUMMARY);
+        Map<String, String> sum = DocumentDescriptorReportGenerator.resolveEffectiveParams(sumStats, descriptor);
+        assertEquals("vulnerability-overview.title.summary", sum.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_TITLE_KEY));
+        assertEquals("vulnerability-overview.none.text.summary", sum.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_NONE_TEXT_KEY));
+        assertEquals("vulnerability-overview.initial.charts-intro.summary", sum.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_INITIAL_CHARTS_INTRO_KEY));
+        assertEquals("true", sum.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_CHARTS_BASED_ON_ENABLED));
+        assertEquals("true", sum.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_DERIVED_INFO_ENABLED));
+
+        // periodic preset
+        DocumentPart perStats = new DocumentPart("s-per", createInventoryContexts(), DocumentPartType.VULNERABILITY_STATISTICS_REPORT, Collections.emptyMap(), null, null, PartPresetRegistry.PRESET_PERIODIC);
+        Map<String, String> per = DocumentDescriptorReportGenerator.resolveEffectiveParams(perStats, descriptor);
+        assertEquals("vulnerability-overview.title.periodic", per.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_TITLE_KEY));
+        assertEquals("vulnerability-overview.report.charts-intro.periodic", per.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_REPORT_CHARTS_INTRO_KEY));
+        assertEquals("vulnerability-overview.report.derived-status.periodic", per.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_REPORT_DERIVED_STATUS_KEY));
+        assertEquals("true", per.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_CHARTS_INTRO_ENABLED));
+        assertEquals("true", per.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_CHARTS_ENABLED));
+        assertEquals("false", per.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_CHARTS_BASED_ON_ENABLED));
+        assertEquals("false", per.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_DERIVED_INFO_ENABLED));
+        assertEquals("true", per.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_TABLES_ENABLED));
+
+        // periodic-overall preset + granular overrides
+        Map<String, String> overrides = new HashMap<>();
+        overrides.put(PartPresetRegistry.VULNERABILITY_OVERVIEW_CHARTS_ENABLED, "false");
+        overrides.put(PartPresetRegistry.VULNERABILITY_OVERVIEW_TITLE, "Custom Overall Title");
+        DocumentPart overallStats = new DocumentPart("s-ov", createInventoryContexts(), DocumentPartType.VULNERABILITY_STATISTICS_REPORT, overrides, null, null, PartPresetRegistry.PRESET_PERIODIC_OVERALL);
+        Map<String, String> ov = DocumentDescriptorReportGenerator.resolveEffectiveParams(overallStats, descriptor);
+        assertEquals("vulnerability-overview.title.periodic-overall", ov.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_TITLE_KEY));
+        assertEquals("Custom Overall Title", ov.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_TITLE));
+        assertEquals("false", ov.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_CHARTS_ENABLED));
+        assertEquals("false", ov.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_CHARTS_BASED_ON_ENABLED));
+        assertEquals("false", ov.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_DERIVED_INFO_ENABLED));
+        assertEquals("true", ov.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_TABLES_ENABLED));
+    }
+
+    @Test
+    public void testVulnerabilityOverviewLocalizationKeysAndDocumentLevelRejection() {
+        ReportUtils en = new ReportUtils();
+        en.setLang("en");
+        en.setContext(new VelocityContext());
+        ReportUtils de = new ReportUtils();
+        de.setLang("de");
+        de.setContext(new VelocityContext());
+
+        assertEquals(en.getText("vulnerability-overview.title.vulnerability"), en.getText("vulnerability-overview.title.default"));
+        assertEquals("Periodic CERT Vulnerability Report", en.getText("vulnerability-overview.title.periodic"));
+        assertEquals("Overall Vulnerability Report", en.getText("vulnerability-overview.title.periodic-overall"));
+        assertEquals(en.getText("vulnerability-overview.report.derived-info"), en.getText("vulnerability-overview.report.derived-info.default"));
+        assertEquals(en.getText("vulnerability-overview.report.derived-status.vulnerability"), en.getText("vulnerability-overview.report.derived-status.default"));
+
+        assertEquals(de.getText("vulnerability-overview.title.vulnerability"), de.getText("vulnerability-overview.title.default"));
+        assertTrue(de.getText("vulnerability-overview.title.periodic-overall").contains("Gesamt"));
+        assertEquals("Initiale Schwachstellen Severity", de.getText("vulnerability-overview.initial.chart.title"));
+
+        Map<String, String> invalidDocParams = new HashMap<>();
+        invalidDocParams.put(PartPresetRegistry.VULNERABILITY_OVERVIEW_CHARTS_ENABLED, "true");
+        DocumentPart statsPart = new DocumentPart("stats", createInventoryContexts(), DocumentPartType.VULNERABILITY_STATISTICS_REPORT, Collections.emptyMap());
+        DocumentDescriptor descriptor = createDescriptor(DocumentType.VULNERABILITY_REPORT, invalidDocParams, statsPart);
+        IllegalStateException ex = assertThrows(IllegalStateException.class, descriptor::validate);
+        assertTrue(ex.getMessage().contains(PartPresetRegistry.VULNERABILITY_OVERVIEW_CHARTS_ENABLED));
     }
 }

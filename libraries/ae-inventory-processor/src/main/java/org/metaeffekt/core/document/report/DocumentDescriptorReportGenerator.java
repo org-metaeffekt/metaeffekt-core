@@ -207,13 +207,10 @@ public class DocumentDescriptorReportGenerator {
         Map<String, String> partIdMap = new HashMap<>();
         for (DocumentPart documentPart : documentDescriptor.getDocumentParts()) {
             final String type = documentPart.getDocumentPartType().name().toLowerCase().replace("_", ".");
-            String key = type;
-            if (documentPart.getDocumentPartType() == DocumentPartType.VULNERABILITY_STATISTICS_REPORT || documentPart.getDocumentPartType() == DocumentPartType.EXPLOITABILITY_STATISTICS_REPORT) {
-                if (documentPart.getParams() != null && Boolean.parseBoolean(documentPart.getParams().get("statisticsReportAll"))) {
-                    key = type + ".all";
-                }
+            partIdMap.putIfAbsent(type, documentPart.getIdentifier());
+            if (documentPart.getPreset() != null) {
+                partIdMap.put(type + "." + documentPart.getPreset(), documentPart.getIdentifier());
             }
-            partIdMap.put(key, documentPart.getIdentifier());
         }
 
         for (DocumentPart documentPart : documentDescriptor.getDocumentParts()) {
@@ -450,36 +447,6 @@ public class DocumentDescriptorReportGenerator {
 
             case VULNERABILITY_STATISTICS_REPORT:
                 builder.inventoryVulnerabilityStatisticsReportEnabled(true);
-                if (Boolean.parseBoolean(mergedParams.get("statisticsReportAll"))) {
-                    mergedParams.putIfAbsent("vulnerability-overview.title.key", "vulnerability-overview.title.periodic.report.overall");
-                    mergedParams.putIfAbsent("vulnerability-overview.none.text.key", "vulnerability-overview.none.text.periodic.report.overall");
-                    mergedParams.putIfAbsent("vulnerability-overview.initial.charts-intro.key", "vulnerability-overview.initial.charts-intro.periodic.report.overall");
-                    mergedParams.putIfAbsent("vulnerability-overview.report.charts-intro.key", "vulnerability-overview.report.charts-intro.periodic.report.overall");
-                    mergedParams.putIfAbsent("vulnerability-overview.report.derived-status.key", "vulnerability-overview.report.derived-status.periodic.report.overall");
-                } else if (documentDescriptor.getDocumentType() == DocumentType.PERIODIC_VULNERABILITY_REPORT) {
-                    mergedParams.putIfAbsent("vulnerability-overview.title.key", "vulnerability-overview.title.periodic.report");
-                    mergedParams.putIfAbsent("vulnerability-overview.none.text.key", "vulnerability-overview.none.text.periodic.report");
-                    mergedParams.putIfAbsent("vulnerability-overview.initial.charts-intro.key", "vulnerability-overview.initial.charts-intro.periodic.report");
-                    mergedParams.putIfAbsent("vulnerability-overview.report.charts-intro.key", "vulnerability-overview.report.charts-intro.periodic.report");
-                    mergedParams.putIfAbsent("vulnerability-overview.report.derived-status.key", "vulnerability-overview.report.derived-status.periodic.report");
-                } else if (documentDescriptor.getDocumentType() == DocumentType.VULNERABILITY_SUMMARY_REPORT) {
-                    mergedParams.putIfAbsent("vulnerability-overview.title.key", "vulnerability-overview.title.summary.report");
-                    mergedParams.putIfAbsent("vulnerability-overview.none.text.key", "vulnerability-overview.none.text.summary.report");
-                    mergedParams.putIfAbsent("vulnerability-overview.initial.charts-intro.key", "vulnerability-overview.initial.charts-intro.summary.report");
-                    mergedParams.putIfAbsent("vulnerability-overview.report.charts-intro.key", "vulnerability-overview.report.charts-intro.summary.report");
-                    mergedParams.putIfAbsent("vulnerability-overview.report.derived-status.key", "vulnerability-overview.report.derived-status.summary.report");
-                } else if (documentDescriptor.getDocumentType() == DocumentType.VULNERABILITY_REPORT ||
-                        documentDescriptor.getDocumentType() == DocumentType.EXPLOITABILITY_REPORT) {
-                    mergedParams.putIfAbsent("vulnerability-overview.title.key", "vulnerability-overview.title.vulnerability.report");
-                    mergedParams.putIfAbsent("vulnerability-overview.none.text.key", "vulnerability-overview.none.text.vulnerability.report");
-                    mergedParams.putIfAbsent("vulnerability-overview.initial.charts-intro.key", "vulnerability-overview.initial.charts-intro.vulnerability.report");
-                    mergedParams.putIfAbsent("vulnerability-overview.report.charts-intro.key", "vulnerability-overview.report.charts-intro.vulnerability.report");
-                    mergedParams.putIfAbsent("vulnerability-overview.report.derived-status.key", "vulnerability-overview.report.derived-status.vulnerability.report");
-                }
-                mergedParams.putIfAbsent("vulnerability-overview.initial.charts-based-on.key", "vulnerability-overview.initial.charts-based-on");
-                mergedParams.putIfAbsent("vulnerability-overview.initial.derived-info.key", "vulnerability-overview.initial.derived-info");
-                mergedParams.putIfAbsent("vulnerability-overview.report.charts-based-on.key", "vulnerability-overview.report.charts-based-on");
-                mergedParams.putIfAbsent("vulnerability-overview.report.derived-info.key", "vulnerability-overview.report.derived-info");
                 break;
 
             case CONTEXT:

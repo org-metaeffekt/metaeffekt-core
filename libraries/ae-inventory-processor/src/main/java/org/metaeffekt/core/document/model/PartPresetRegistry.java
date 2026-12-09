@@ -31,6 +31,7 @@ public final class PartPresetRegistry {
     public static final String PRESET_EXPLOITABILITY = "exploitability";
     public static final String PRESET_SUMMARY = "summary";
     public static final String PRESET_PERIODIC = "periodic";
+    public static final String PRESET_PERIODIC_OVERALL = "periodic-overall";
 
     // CONTEXT part-scoped parameter keys
     public static final String CONTEXT_INTRO = "document.context.intro";
@@ -49,6 +50,32 @@ public final class PartPresetRegistry {
     public static final String PURPOSE_QUERY_PERIOD_ENABLED = "document.purpose.query.period.enabled";
     public static final String PURPOSE_EXTERNAL_DATA_ENABLED = "document.purpose.external.data.enabled";
 
+    // VULNERABILITY_STATISTICS_REPORT part-scoped parameter keys
+    public static final String VULNERABILITY_OVERVIEW_CHARTS_INTRO_ENABLED = "vulnerability-overview.charts-intro.enabled";
+    public static final String VULNERABILITY_OVERVIEW_CHARTS_ENABLED = "vulnerability-overview.charts.enabled";
+    public static final String VULNERABILITY_OVERVIEW_CHARTS_BASED_ON_ENABLED = "vulnerability-overview.charts-based-on.enabled";
+    public static final String VULNERABILITY_OVERVIEW_DERIVED_INFO_ENABLED = "vulnerability-overview.derived-info.enabled";
+    public static final String VULNERABILITY_OVERVIEW_TABLES_ENABLED = "vulnerability-overview.tables.enabled";
+
+    public static final String VULNERABILITY_OVERVIEW_TITLE = "vulnerability-overview.title";
+    public static final String VULNERABILITY_OVERVIEW_TITLE_KEY = "vulnerability-overview.title.key";
+    public static final String VULNERABILITY_OVERVIEW_NONE_TEXT = "vulnerability-overview.none.text";
+    public static final String VULNERABILITY_OVERVIEW_NONE_TEXT_KEY = "vulnerability-overview.none.text.key";
+    public static final String VULNERABILITY_OVERVIEW_INITIAL_CHARTS_INTRO = "vulnerability-overview.initial.charts-intro";
+    public static final String VULNERABILITY_OVERVIEW_INITIAL_CHARTS_INTRO_KEY = "vulnerability-overview.initial.charts-intro.key";
+    public static final String VULNERABILITY_OVERVIEW_INITIAL_CHARTS_BASED_ON = "vulnerability-overview.initial.charts-based-on";
+    public static final String VULNERABILITY_OVERVIEW_INITIAL_CHARTS_BASED_ON_KEY = "vulnerability-overview.initial.charts-based-on.key";
+    public static final String VULNERABILITY_OVERVIEW_INITIAL_DERIVED_INFO = "vulnerability-overview.initial.derived-info";
+    public static final String VULNERABILITY_OVERVIEW_INITIAL_DERIVED_INFO_KEY = "vulnerability-overview.initial.derived-info.key";
+    public static final String VULNERABILITY_OVERVIEW_REPORT_CHARTS_INTRO = "vulnerability-overview.report.charts-intro";
+    public static final String VULNERABILITY_OVERVIEW_REPORT_CHARTS_INTRO_KEY = "vulnerability-overview.report.charts-intro.key";
+    public static final String VULNERABILITY_OVERVIEW_REPORT_CHARTS_BASED_ON = "vulnerability-overview.report.charts-based-on";
+    public static final String VULNERABILITY_OVERVIEW_REPORT_CHARTS_BASED_ON_KEY = "vulnerability-overview.report.charts-based-on.key";
+    public static final String VULNERABILITY_OVERVIEW_REPORT_DERIVED_INFO = "vulnerability-overview.report.derived-info";
+    public static final String VULNERABILITY_OVERVIEW_REPORT_DERIVED_INFO_KEY = "vulnerability-overview.report.derived-info.key";
+    public static final String VULNERABILITY_OVERVIEW_REPORT_DERIVED_STATUS = "vulnerability-overview.report.derived-status";
+    public static final String VULNERABILITY_OVERVIEW_REPORT_DERIVED_STATUS_KEY = "vulnerability-overview.report.derived-status.key";
+
     private static final Map<DocumentPartType, Map<String, String>> BASE_DEFAULTS;
     private static final Map<DocumentPartType, Map<String, PartPreset>> PRESETS;
     private static final Map<DocumentPartType, Set<String>> PART_SCOPED_PARAM_KEYS;
@@ -63,6 +90,10 @@ public final class PartPresetRegistry {
         baseDefaults.put(DocumentPartType.PURPOSE, purposeParams(
                 "document.purpose.intro.default",
                 false, false, false
+        ));
+        baseDefaults.put(DocumentPartType.VULNERABILITY_STATISTICS_REPORT, vulnerabilityStatisticsParams(
+                "default", true,
+                true, true, true, true, true
         ));
         BASE_DEFAULTS = Collections.unmodifiableMap(baseDefaults);
 
@@ -106,6 +137,25 @@ public final class PartPresetRegistry {
         ));
         presets.put(DocumentPartType.PURPOSE, Collections.unmodifiableMap(purposePresets));
 
+        Map<String, PartPreset> statisticsPresets = new LinkedHashMap<>();
+        registerPreset(statisticsPresets, PRESET_VULNERABILITY, vulnerabilityStatisticsParams(
+                PRESET_VULNERABILITY, false,
+                true, true, true, true, true
+        ));
+        registerPreset(statisticsPresets, PRESET_SUMMARY, vulnerabilityStatisticsParams(
+                PRESET_SUMMARY, false,
+                true, true, true, true, true
+        ));
+        registerPreset(statisticsPresets, PRESET_PERIODIC, vulnerabilityStatisticsParams(
+                PRESET_PERIODIC, false,
+                true, true, false, false, true
+        ));
+        registerPreset(statisticsPresets, PRESET_PERIODIC_OVERALL, vulnerabilityStatisticsParams(
+                PRESET_PERIODIC_OVERALL, false,
+                true, true, false, false, true
+        ));
+        presets.put(DocumentPartType.VULNERABILITY_STATISTICS_REPORT, Collections.unmodifiableMap(statisticsPresets));
+
         PRESETS = Collections.unmodifiableMap(presets);
 
         Map<DocumentPartType, Set<String>> partScopedKeys = new EnumMap<>(DocumentPartType.class);
@@ -127,6 +177,32 @@ public final class PartPresetRegistry {
         purposeKeys.add(PURPOSE_QUERY_PERIOD_ENABLED);
         purposeKeys.add(PURPOSE_EXTERNAL_DATA_ENABLED);
         partScopedKeys.put(DocumentPartType.PURPOSE, Collections.unmodifiableSet(purposeKeys));
+
+        Set<String> statisticsKeys = new LinkedHashSet<>();
+        statisticsKeys.add(VULNERABILITY_OVERVIEW_CHARTS_INTRO_ENABLED);
+        statisticsKeys.add(VULNERABILITY_OVERVIEW_CHARTS_ENABLED);
+        statisticsKeys.add(VULNERABILITY_OVERVIEW_CHARTS_BASED_ON_ENABLED);
+        statisticsKeys.add(VULNERABILITY_OVERVIEW_DERIVED_INFO_ENABLED);
+        statisticsKeys.add(VULNERABILITY_OVERVIEW_TABLES_ENABLED);
+        statisticsKeys.add(VULNERABILITY_OVERVIEW_TITLE);
+        statisticsKeys.add(VULNERABILITY_OVERVIEW_TITLE_KEY);
+        statisticsKeys.add(VULNERABILITY_OVERVIEW_NONE_TEXT);
+        statisticsKeys.add(VULNERABILITY_OVERVIEW_NONE_TEXT_KEY);
+        statisticsKeys.add(VULNERABILITY_OVERVIEW_INITIAL_CHARTS_INTRO);
+        statisticsKeys.add(VULNERABILITY_OVERVIEW_INITIAL_CHARTS_INTRO_KEY);
+        statisticsKeys.add(VULNERABILITY_OVERVIEW_INITIAL_CHARTS_BASED_ON);
+        statisticsKeys.add(VULNERABILITY_OVERVIEW_INITIAL_CHARTS_BASED_ON_KEY);
+        statisticsKeys.add(VULNERABILITY_OVERVIEW_INITIAL_DERIVED_INFO);
+        statisticsKeys.add(VULNERABILITY_OVERVIEW_INITIAL_DERIVED_INFO_KEY);
+        statisticsKeys.add(VULNERABILITY_OVERVIEW_REPORT_CHARTS_INTRO);
+        statisticsKeys.add(VULNERABILITY_OVERVIEW_REPORT_CHARTS_INTRO_KEY);
+        statisticsKeys.add(VULNERABILITY_OVERVIEW_REPORT_CHARTS_BASED_ON);
+        statisticsKeys.add(VULNERABILITY_OVERVIEW_REPORT_CHARTS_BASED_ON_KEY);
+        statisticsKeys.add(VULNERABILITY_OVERVIEW_REPORT_DERIVED_INFO);
+        statisticsKeys.add(VULNERABILITY_OVERVIEW_REPORT_DERIVED_INFO_KEY);
+        statisticsKeys.add(VULNERABILITY_OVERVIEW_REPORT_DERIVED_STATUS);
+        statisticsKeys.add(VULNERABILITY_OVERVIEW_REPORT_DERIVED_STATUS_KEY);
+        partScopedKeys.put(DocumentPartType.VULNERABILITY_STATISTICS_REPORT, Collections.unmodifiableSet(statisticsKeys));
 
         PART_SCOPED_PARAM_KEYS = Collections.unmodifiableMap(partScopedKeys);
 
@@ -178,6 +254,33 @@ public final class PartPresetRegistry {
         return Collections.unmodifiableMap(params);
     }
 
+    private static Map<String, String> vulnerabilityStatisticsParams(
+            String suffix,
+            boolean useDefaultSharedKeys,
+            boolean chartsIntroEnabled,
+            boolean chartsEnabled,
+            boolean chartsBasedOnEnabled,
+            boolean derivedInfoEnabled,
+            boolean tablesEnabled) {
+        String sharedSuffix = useDefaultSharedKeys ? ".default" : "";
+        Map<String, String> params = new LinkedHashMap<>();
+        params.put(VULNERABILITY_OVERVIEW_TITLE_KEY, "vulnerability-overview.title." + suffix);
+        params.put(VULNERABILITY_OVERVIEW_NONE_TEXT_KEY, "vulnerability-overview.none.text." + suffix);
+        params.put(VULNERABILITY_OVERVIEW_INITIAL_CHARTS_INTRO_KEY, "vulnerability-overview.initial.charts-intro." + suffix);
+        params.put(VULNERABILITY_OVERVIEW_INITIAL_CHARTS_BASED_ON_KEY, "vulnerability-overview.initial.charts-based-on" + sharedSuffix);
+        params.put(VULNERABILITY_OVERVIEW_INITIAL_DERIVED_INFO_KEY, "vulnerability-overview.initial.derived-info" + sharedSuffix);
+        params.put(VULNERABILITY_OVERVIEW_REPORT_CHARTS_INTRO_KEY, "vulnerability-overview.report.charts-intro." + suffix);
+        params.put(VULNERABILITY_OVERVIEW_REPORT_CHARTS_BASED_ON_KEY, "vulnerability-overview.report.charts-based-on" + sharedSuffix);
+        params.put(VULNERABILITY_OVERVIEW_REPORT_DERIVED_INFO_KEY, "vulnerability-overview.report.derived-info" + sharedSuffix);
+        params.put(VULNERABILITY_OVERVIEW_REPORT_DERIVED_STATUS_KEY, "vulnerability-overview.report.derived-status." + suffix);
+        params.put(VULNERABILITY_OVERVIEW_CHARTS_INTRO_ENABLED, String.valueOf(chartsIntroEnabled));
+        params.put(VULNERABILITY_OVERVIEW_CHARTS_ENABLED, String.valueOf(chartsEnabled));
+        params.put(VULNERABILITY_OVERVIEW_CHARTS_BASED_ON_ENABLED, String.valueOf(chartsBasedOnEnabled));
+        params.put(VULNERABILITY_OVERVIEW_DERIVED_INFO_ENABLED, String.valueOf(derivedInfoEnabled));
+        params.put(VULNERABILITY_OVERVIEW_TABLES_ENABLED, String.valueOf(tablesEnabled));
+        return Collections.unmodifiableMap(params);
+    }
+
     /**
      * Validates that {@code presetName} (if non-null) is supported by {@code partType}.
      *
@@ -204,7 +307,7 @@ public final class PartPresetRegistry {
     }
 
     /**
-     * Validates that none of the part-scoped parameters (e.g. CONTEXT/PURPOSE toggles and intro overrides)
+     * Validates that none of the part-scoped parameters (e.g. CONTEXT/PURPOSE/VULNERABILITY_STATISTICS_REPORT toggles and text overrides)
      * are set at document level.
      *
      * @throws IllegalStateException if a part-scoped parameter key is found in {@code documentParams}
