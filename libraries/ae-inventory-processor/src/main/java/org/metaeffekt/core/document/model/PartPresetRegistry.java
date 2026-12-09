@@ -15,10 +15,12 @@
  */
 package org.metaeffekt.core.document.model;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -32,6 +34,8 @@ public final class PartPresetRegistry {
     public static final String PRESET_SUMMARY = "summary";
     public static final String PRESET_PERIODIC = "periodic";
     public static final String PRESET_PERIODIC_OVERALL = "periodic-overall";
+    public static final String PRESET_STANDARD = "standard";
+    public static final String PRESET_COMPLETE = "complete";
 
     // CONTEXT part-scoped parameter keys
     public static final String CONTEXT_INTRO = "document.context.intro";
@@ -76,10 +80,14 @@ public final class PartPresetRegistry {
     public static final String VULNERABILITY_OVERVIEW_REPORT_DERIVED_STATUS = "vulnerability-overview.report.derived-status";
     public static final String VULNERABILITY_OVERVIEW_REPORT_DERIVED_STATUS_KEY = "vulnerability-overview.report.derived-status.key";
 
+    // VULNERABILITY_REPORT / EXPLOITABILITY_REPORT header parameter keys
+    public static final String VULNERABILITY_HEADER_TITLE = "vulnerability-header.title";
+    public static final String VULNERABILITY_HEADER_BODY = "vulnerability-header.body";
+
     private static final Map<DocumentPartType, Map<String, String>> BASE_DEFAULTS;
     private static final Map<DocumentPartType, Map<String, PartPreset>> PRESETS;
     private static final Map<DocumentPartType, Set<String>> PART_SCOPED_PARAM_KEYS;
-    private static final Map<String, DocumentPartType> PARAM_KEY_TO_PART_TYPE;
+    private static final Map<String, Set<DocumentPartType>> PARAM_KEY_TO_PART_TYPES;
 
     static {
         Map<DocumentPartType, Map<String, String>> baseDefaults = new EnumMap<>(DocumentPartType.class);
@@ -156,6 +164,73 @@ public final class PartPresetRegistry {
         ));
         presets.put(DocumentPartType.VULNERABILITY_STATISTICS_REPORT, Collections.unmodifiableMap(statisticsPresets));
 
+        Map<String, PartPreset> annexPresets = new LinkedHashMap<>();
+        List<BookMapTopicNode> annexCompleteTopics = annexCompleteTopics();
+        registerTopicPreset(annexPresets, PRESET_STANDARD, annexCompleteTopics);
+        registerTopicPreset(annexPresets, PRESET_COMPLETE, annexCompleteTopics);
+        presets.put(DocumentPartType.ANNEX, Collections.unmodifiableMap(annexPresets));
+
+        Map<String, PartPreset> initialLicensePresets = new LinkedHashMap<>();
+        registerTopicPreset(initialLicensePresets, PRESET_COMPLETE, Arrays.asList(
+                BookMapTopicNode.chapter("tpc_asset-report.dita"),
+                BookMapTopicNode.chapter("tpc_asset-licenses.dita"),
+                BookMapTopicNode.conditionalTopicref("tpc_asset-no-license.dita", "ae.inventory.components.no.license-switch")
+        ));
+        presets.put(DocumentPartType.INITIAL_LICENSE_DOCUMENTATION, Collections.unmodifiableMap(initialLicensePresets));
+
+        Map<String, PartPreset> licenseDocPresets = new LinkedHashMap<>();
+        registerTopicPreset(licenseDocPresets, PRESET_COMPLETE, licenseDocumentationCompleteTopics());
+        presets.put(DocumentPartType.LICENSE_DOCUMENTATION, Collections.unmodifiableMap(licenseDocPresets));
+
+        Map<String, PartPreset> vulnerabilityReportPresets = new LinkedHashMap<>();
+        registerTopicPreset(vulnerabilityReportPresets, PRESET_STANDARD, Collections.singletonList(
+                BookMapTopicNode.chapter("tpc_inventory-vulnerability-header.dita",
+                        BookMapTopicNode.topicref("tpc_inventory-vulnerability-report.dita"),
+                        BookMapTopicNode.topicref("tpc_inventory-vulnerability-details.dita")
+                )
+        ));
+        registerTopicPreset(vulnerabilityReportPresets, PRESET_COMPLETE, Collections.singletonList(
+                BookMapTopicNode.chapter("tpc_inventory-vulnerability-header.dita",
+                        BookMapTopicNode.topicref("tpc_inventory-vulnerability-report.dita"),
+                        BookMapTopicNode.topicref("tpc_inventory-vulnerability-assets.dita"),
+                        BookMapTopicNode.topicref("tpc_inventory-vulnerability-components.dita"),
+                        BookMapTopicNode.topicref("tpc_inventory-vulnerability-details.dita")
+                )
+        ));
+        presets.put(DocumentPartType.VULNERABILITY_REPORT, Collections.unmodifiableMap(vulnerabilityReportPresets));
+
+        Map<String, PartPreset> exploitabilityReportPresets = new LinkedHashMap<>();
+        registerTopicPreset(exploitabilityReportPresets, PRESET_STANDARD, Collections.singletonList(
+                BookMapTopicNode.chapter("tpc_inventory-vulnerability-header.dita",
+                        BookMapTopicNode.topicref("tpc_inventory-exploitability-report.dita"),
+                        BookMapTopicNode.topicref("tpc_inventory-vulnerability-details.dita")
+                )
+        ));
+        registerTopicPreset(exploitabilityReportPresets, PRESET_COMPLETE, Collections.singletonList(
+                BookMapTopicNode.chapter("tpc_inventory-vulnerability-header.dita",
+                        BookMapTopicNode.topicref("tpc_inventory-exploitability-report.dita"),
+                        BookMapTopicNode.topicref("tpc_inventory-vulnerability-assets.dita"),
+                        BookMapTopicNode.topicref("tpc_inventory-vulnerability-components.dita"),
+                        BookMapTopicNode.topicref("tpc_inventory-vulnerability-details.dita")
+                )
+        ));
+        presets.put(DocumentPartType.EXPLOITABILITY_REPORT, Collections.unmodifiableMap(exploitabilityReportPresets));
+
+        Map<String, PartPreset> vulnerabilitySummaryReportPresets = new LinkedHashMap<>();
+        registerTopicPreset(vulnerabilitySummaryReportPresets, PRESET_STANDARD, Collections.singletonList(
+                BookMapTopicNode.chapterWrapper(
+                        BookMapTopicNode.topicref("tpc_asset-assessment-overview-unmodified.dita"),
+                        BookMapTopicNode.topicref("tpc_asset-assessment-overview-modified.dita")
+                )
+        ));
+        registerTopicPreset(vulnerabilitySummaryReportPresets, PRESET_COMPLETE, Collections.singletonList(
+                BookMapTopicNode.chapterWrapper(
+                        BookMapTopicNode.topicref("tpc_asset-assessment-overview-modified.dita"),
+                        BookMapTopicNode.topicref("tpc_asset-assessment-overview-unmodified.dita")
+                )
+        ));
+        presets.put(DocumentPartType.VULNERABILITY_SUMMARY_REPORT, Collections.unmodifiableMap(vulnerabilitySummaryReportPresets));
+
         PRESETS = Collections.unmodifiableMap(presets);
 
         Map<DocumentPartType, Set<String>> partScopedKeys = new EnumMap<>(DocumentPartType.class);
@@ -204,15 +279,26 @@ public final class PartPresetRegistry {
         statisticsKeys.add(VULNERABILITY_OVERVIEW_REPORT_DERIVED_STATUS_KEY);
         partScopedKeys.put(DocumentPartType.VULNERABILITY_STATISTICS_REPORT, Collections.unmodifiableSet(statisticsKeys));
 
+        Set<String> vulnerabilityHeaderKeys = new LinkedHashSet<>();
+        vulnerabilityHeaderKeys.add(VULNERABILITY_HEADER_TITLE);
+        vulnerabilityHeaderKeys.add(VULNERABILITY_HEADER_BODY);
+        Set<String> immutableHeaderKeys = Collections.unmodifiableSet(vulnerabilityHeaderKeys);
+        partScopedKeys.put(DocumentPartType.VULNERABILITY_REPORT, immutableHeaderKeys);
+        partScopedKeys.put(DocumentPartType.EXPLOITABILITY_REPORT, immutableHeaderKeys);
+
         PART_SCOPED_PARAM_KEYS = Collections.unmodifiableMap(partScopedKeys);
 
-        Map<String, DocumentPartType> reverseMap = new LinkedHashMap<>();
+        Map<String, Set<DocumentPartType>> reverseMap = new LinkedHashMap<>();
         for (Map.Entry<DocumentPartType, Set<String>> entry : partScopedKeys.entrySet()) {
             for (String key : entry.getValue()) {
-                reverseMap.put(key, entry.getKey());
+                reverseMap.computeIfAbsent(key, k -> new LinkedHashSet<>()).add(entry.getKey());
             }
         }
-        PARAM_KEY_TO_PART_TYPE = Collections.unmodifiableMap(reverseMap);
+        Map<String, Set<DocumentPartType>> immutableReverseMap = new LinkedHashMap<>();
+        for (Map.Entry<String, Set<DocumentPartType>> entry : reverseMap.entrySet()) {
+            immutableReverseMap.put(entry.getKey(), Collections.unmodifiableSet(entry.getValue()));
+        }
+        PARAM_KEY_TO_PART_TYPES = Collections.unmodifiableMap(immutableReverseMap);
     }
 
     private PartPresetRegistry() {
@@ -220,6 +306,54 @@ public final class PartPresetRegistry {
 
     private static void registerPreset(Map<String, PartPreset> target, String name, Map<String, String> params) {
         target.put(name, new PartPreset(name, params));
+    }
+
+    private static void registerTopicPreset(Map<String, PartPreset> target, String name, List<BookMapTopicNode> bookMapTopics) {
+        target.put(name, new PartPreset(name, Collections.emptyMap(), bookMapTopics));
+    }
+
+    private static BookMapTopicNode[] effectiveArtifactTypeTopicNodes() {
+        return new BookMapTopicNode[] {
+                BookMapTopicNode.conditionalTopicref("tpc_inventory-application-report-effective.dita", "ae.inventory.application.effective.switch"),
+                BookMapTopicNode.conditionalTopicref("tpc_inventory-module-report-effective.dita", "ae.inventory.module.effective.switch"),
+                BookMapTopicNode.conditionalTopicref("tpc_inventory-webmodule-report-effective.dita", "ae.inventory.web.module.effective.switch"),
+                BookMapTopicNode.conditionalTopicref("tpc_inventory-package-report-effective.dita", "ae.inventory.package.effective.switch"),
+                BookMapTopicNode.conditionalTopicref("tpc_inventory-driver-report-effective.dita", "ae.inventory.driver.effective.switch"),
+                BookMapTopicNode.conditionalTopicref("tpc_inventory-installation-package-report-effective.dita", "ae.inventory.installation.package.effective.switch"),
+                BookMapTopicNode.conditionalTopicref("tpc_inventory-content-report-effective.dita", "ae.inventory.content.effective.switch"),
+                BookMapTopicNode.conditionalTopicref("tpc_inventory-appliance-report-effective.dita", "ae.inventory.appliance.effective.switch"),
+                BookMapTopicNode.conditionalTopicref("tpc_inventory-container-report-effective.dita", "ae.inventory.container.effective.switch"),
+                BookMapTopicNode.conditionalTopicref("tpc_inventory-device-report-effective.dita", "ae.inventory.device.effective.switch"),
+                BookMapTopicNode.conditionalTopicref("tpc_inventory-part-report-effective.dita", "ae.inventory.part.effective.switch"),
+                BookMapTopicNode.conditionalTopicref("tpc_inventory-artifact-report-effective.dita", "ae.inventory.artifact.effective.switch")
+        };
+    }
+
+    private static BookMapTopicNode[] licensingTopicNodes() {
+        return new BookMapTopicNode[] {
+                BookMapTopicNode.conditionalTopicref("tpc_inventory-components-no-license.dita", "ae.inventory.components.no.license-switch"),
+                BookMapTopicNode.topicref("tpc_inventory-licenses-effective.dita"),
+                BookMapTopicNode.topicref("tpc_inventory-license-usage.dita"),
+                BookMapTopicNode.conditionalTopicref("tpc_inventory-component-license-details.dita", "ae.inventory.component.license.details.switch")
+        };
+    }
+
+    private static List<BookMapTopicNode> annexCompleteTopics() {
+        return Collections.singletonList(
+                BookMapTopicNode.chapter("tpc_inventory-asset.dita",
+                        BookMapTopicNode.unwrapOnSingleArtifactTypeTopicref("tpc_inventory-bill-of-materials.dita", effectiveArtifactTypeTopicNodes()),
+                        BookMapTopicNode.topicref("tpc_inventory-licensing.dita", licensingTopicNodes())
+                )
+        );
+    }
+
+    private static List<BookMapTopicNode> licenseDocumentationCompleteTopics() {
+        return Collections.singletonList(
+                BookMapTopicNode.chapter("tpc_inventory-asset.dita",
+                        BookMapTopicNode.topicref("tpc_license-overview.dita", licensingTopicNodes()),
+                        BookMapTopicNode.topicref("tpc_inventory-bill-of-materials.dita", effectiveArtifactTypeTopicNodes())
+                )
+        );
     }
 
     private static Map<String, String> contextParams(
@@ -317,10 +451,13 @@ public final class PartPresetRegistry {
             return;
         }
         for (String key : documentParams.keySet()) {
-            DocumentPartType ownerType = PARAM_KEY_TO_PART_TYPE.get(key);
-            if (ownerType != null) {
-                throw new IllegalStateException("Parameter '" + key + "' is scoped to part type '" + ownerType
-                        + "' and must not be configured at document level. Set it on the part's params instead.");
+            Set<DocumentPartType> ownerTypes = PARAM_KEY_TO_PART_TYPES.get(key);
+            if (ownerTypes != null && !ownerTypes.isEmpty()) {
+                String ownerDescription = ownerTypes.size() == 1
+                        ? "part type '" + ownerTypes.iterator().next() + "'"
+                        : "part types " + ownerTypes;
+                throw new IllegalStateException("Parameter '" + key + "' is scoped to " + ownerDescription
+                        + " and must not be configured at document level. Set it on the part's params instead.");
             }
         }
     }

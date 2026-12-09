@@ -17,17 +17,29 @@ package org.metaeffekt.core.document.report;
 
 import org.apache.velocity.VelocityContext;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.metaeffekt.core.document.model.DocumentDescriptor;
 import org.metaeffekt.core.document.model.DocumentPart;
 import org.metaeffekt.core.document.model.DocumentPartType;
 import org.metaeffekt.core.document.model.DocumentType;
 import org.metaeffekt.core.document.model.PartPresetRegistry;
+import org.metaeffekt.core.inventory.processor.model.Artifact;
 import org.metaeffekt.core.inventory.processor.model.AssetMetaData;
 import org.metaeffekt.core.inventory.processor.model.Inventory;
 import org.metaeffekt.core.inventory.processor.model.InventoryContext;
 import org.metaeffekt.core.inventory.processor.report.ReportUtils;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.Node;
+import org.w3c.dom.NodeList;
 
+import javax.xml.parsers.DocumentBuilder;
+import javax.xml.parsers.DocumentBuilderFactory;
 import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
@@ -35,6 +47,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -288,9 +301,25 @@ public class PartPresetTest {
         DocumentPart blankPreset = new DocumentPart("purp", createInventoryContexts(), DocumentPartType.PURPOSE, Collections.emptyMap(), null, null, "   ");
         assertThrows(IllegalStateException.class, blankPreset::validate);
 
-        DocumentPart unsupportedPartType = new DocumentPart("annex", createInventoryContexts(), DocumentPartType.ANNEX, Collections.emptyMap(), null, null, PartPresetRegistry.PRESET_VULNERABILITY);
-        IllegalStateException exUnsupported = assertThrows(IllegalStateException.class, unsupportedPartType::validate);
-        assertTrue(exUnsupported.getMessage().contains("does not support presets"));
+        DocumentPart wrongAnnexPreset = new DocumentPart("annex", createInventoryContexts(), DocumentPartType.ANNEX, Collections.emptyMap(), null, null, PartPresetRegistry.PRESET_VULNERABILITY);
+        IllegalStateException exWrongAnnex = assertThrows(IllegalStateException.class, wrongAnnexPreset::validate);
+        assertTrue(exWrongAnnex.getMessage().contains("Unsupported preset 'vulnerability'"));
+
+        DocumentPart defaultPresetRejected = new DocumentPart("vuln-default", createInventoryContexts(), DocumentPartType.VULNERABILITY_REPORT, Collections.emptyMap(), null, null, "default");
+        IllegalStateException exDefault = assertThrows(IllegalStateException.class, defaultPresetRejected::validate);
+        assertTrue(exDefault.getMessage().contains("Unsupported preset 'default'"));
+
+        DocumentPart periodicVulnReportRejected = new DocumentPart("vuln-per", createInventoryContexts(), DocumentPartType.VULNERABILITY_REPORT, Collections.emptyMap(), null, null, PartPresetRegistry.PRESET_PERIODIC);
+        IllegalStateException exPeriodicVuln = assertThrows(IllegalStateException.class, periodicVulnReportRejected::validate);
+        assertTrue(exPeriodicVuln.getMessage().contains("Unsupported preset 'periodic'"));
+
+        DocumentPart standardInitialLicenseRejected = new DocumentPart("init-lic", createInventoryContexts(), DocumentPartType.INITIAL_LICENSE_DOCUMENTATION, Collections.emptyMap(), null, null, PartPresetRegistry.PRESET_STANDARD);
+        IllegalStateException exInitLic = assertThrows(IllegalStateException.class, standardInitialLicenseRejected::validate);
+        assertTrue(exInitLic.getMessage().contains("Unsupported preset 'standard'"));
+
+        DocumentPart standardLicenseDocRejected = new DocumentPart("lic-doc", createInventoryContexts(), DocumentPartType.LICENSE_DOCUMENTATION, Collections.emptyMap(), null, null, PartPresetRegistry.PRESET_STANDARD);
+        IllegalStateException exLicDoc = assertThrows(IllegalStateException.class, standardLicenseDocRejected::validate);
+        assertTrue(exLicDoc.getMessage().contains("Unsupported preset 'standard'"));
 
         DocumentPart unsupportedExploitStats = new DocumentPart("expl-stats", createInventoryContexts(), DocumentPartType.EXPLOITABILITY_STATISTICS_REPORT, Collections.emptyMap(), null, null, PartPresetRegistry.PRESET_VULNERABILITY);
         IllegalStateException exExplStats = assertThrows(IllegalStateException.class, unsupportedExploitStats::validate);
@@ -389,5 +418,248 @@ public class PartPresetTest {
         DocumentDescriptor descriptor = createDescriptor(DocumentType.VULNERABILITY_REPORT, invalidDocParams, statsPart);
         IllegalStateException ex = assertThrows(IllegalStateException.class, descriptor::validate);
         assertTrue(ex.getMessage().contains(PartPresetRegistry.VULNERABILITY_OVERVIEW_CHARTS_ENABLED));
+    }
+
+    private Document parseBookMapXml(File bookMapFile) throws Exception {
+        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+        factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
+        factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
+        factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
+        DocumentBuilder builder = factory.newDocumentBuilder();
+        return builder.parse(bookMapFile);
+    }
+
+    private List<String> collectElementHrefs(Element root) {
+        List<String> result = new ArrayList<>();
+        collectElementHrefsRecursive(root, result);
+        return result;
+    }
+
+    private void collectElementHrefsRecursive(Element element, List<String> out) {
+        NodeList children = element.getChildNodes();
+        for (int i = 0; i < children.getLength(); i++) {
+            Node node = children.item(i);
+            if (node instanceof Element) {
+                Element child = (Element) node;
+                String href = child.hasAttribute("href") ? child.getAttribute("href") : "";
+                out.add(child.getTagName() + ":" + href);
+                collectElementHrefsRecursive(child, out);
+            }
+        }
+    }
+
+    @Test
+    public void testTopicSelectionPresetsForVulnerabilityExploitabilityAndSummary(@TempDir Path tempDir) throws Exception {
+        for (String partId : Arrays.asList("vuln-none", "vuln-std", "vuln-cmp", "expl-none", "expl-std", "expl-cmp")) {
+            Path partDir = tempDir.resolve("parts").resolve(partId);
+            Files.createDirectories(partDir);
+            Files.write(partDir.resolve("vulnerability-report.properties"), new byte[0]);
+        }
+
+        DocumentPart vulnNone = new DocumentPart("vuln-none", createInventoryContexts(), DocumentPartType.VULNERABILITY_REPORT, Collections.emptyMap());
+        DocumentPart vulnStandard = new DocumentPart("vuln-std", createInventoryContexts(), DocumentPartType.VULNERABILITY_REPORT, Collections.emptyMap(), null, null, PartPresetRegistry.PRESET_STANDARD);
+        DocumentPart vulnComplete = new DocumentPart("vuln-cmp", createInventoryContexts(), DocumentPartType.VULNERABILITY_REPORT, Collections.emptyMap(), null, null, PartPresetRegistry.PRESET_COMPLETE);
+
+        DocumentPart explNone = new DocumentPart("expl-none", createInventoryContexts(), DocumentPartType.EXPLOITABILITY_REPORT, Collections.emptyMap());
+        DocumentPart explStandard = new DocumentPart("expl-std", createInventoryContexts(), DocumentPartType.EXPLOITABILITY_REPORT, Collections.emptyMap(), null, null, PartPresetRegistry.PRESET_STANDARD);
+        DocumentPart explComplete = new DocumentPart("expl-cmp", createInventoryContexts(), DocumentPartType.EXPLOITABILITY_REPORT, Collections.emptyMap(), null, null, PartPresetRegistry.PRESET_COMPLETE);
+
+        DocumentPart sumNone = new DocumentPart("sum-none", createInventoryContexts(), DocumentPartType.VULNERABILITY_SUMMARY_REPORT, Collections.emptyMap());
+        DocumentPart sumStandard = new DocumentPart("sum-std", createInventoryContexts(), DocumentPartType.VULNERABILITY_SUMMARY_REPORT, Collections.emptyMap(), null, null, PartPresetRegistry.PRESET_STANDARD);
+        DocumentPart sumComplete = new DocumentPart("sum-cmp", createInventoryContexts(), DocumentPartType.VULNERABILITY_SUMMARY_REPORT, Collections.emptyMap(), null, null, PartPresetRegistry.PRESET_COMPLETE);
+
+        DocumentDescriptor descriptor = createDescriptor(
+                DocumentType.VULNERABILITY_REPORT,
+                new HashMap<>(),
+                vulnNone, vulnStandard, vulnComplete,
+                explNone, explStandard, explComplete,
+                sumNone, sumStandard, sumComplete
+        );
+        descriptor.setTargetDocumentDir(tempDir.toFile());
+
+        DocumentDescriptorReport report = new DocumentDescriptorReport();
+        report.setTargetReportDir(tempDir.toFile());
+        report.createPartBookMap(descriptor);
+
+        // VULNERABILITY_REPORT
+        List<String> expectedVulnComplete = Arrays.asList(
+                "chapter:tpc_inventory-vulnerability-header.dita",
+                "topicref:tpc_inventory-vulnerability-report.dita",
+                "topicref:tpc_inventory-vulnerability-assets.dita",
+                "topicref:tpc_inventory-vulnerability-components.dita",
+                "topicref:tpc_inventory-vulnerability-details.dita"
+        );
+        assertEquals(expectedVulnComplete, collectElementHrefs(parseBookMapXml(tempDir.resolve("parts/vuln-none/map_vuln-none.ditamap").toFile()).getDocumentElement()));
+        assertEquals(expectedVulnComplete, collectElementHrefs(parseBookMapXml(tempDir.resolve("parts/vuln-cmp/map_vuln-cmp.ditamap").toFile()).getDocumentElement()));
+        assertEquals(Arrays.asList(
+                "chapter:tpc_inventory-vulnerability-header.dita",
+                "topicref:tpc_inventory-vulnerability-report.dita",
+                "topicref:tpc_inventory-vulnerability-details.dita"
+        ), collectElementHrefs(parseBookMapXml(tempDir.resolve("parts/vuln-std/map_vuln-std.ditamap").toFile()).getDocumentElement()));
+
+        // EXPLOITABILITY_REPORT
+        List<String> expectedExplComplete = Arrays.asList(
+                "chapter:tpc_inventory-vulnerability-header.dita",
+                "topicref:tpc_inventory-exploitability-report.dita",
+                "topicref:tpc_inventory-vulnerability-assets.dita",
+                "topicref:tpc_inventory-vulnerability-components.dita",
+                "topicref:tpc_inventory-vulnerability-details.dita"
+        );
+        assertEquals(expectedExplComplete, collectElementHrefs(parseBookMapXml(tempDir.resolve("parts/expl-none/map_expl-none.ditamap").toFile()).getDocumentElement()));
+        assertEquals(expectedExplComplete, collectElementHrefs(parseBookMapXml(tempDir.resolve("parts/expl-cmp/map_expl-cmp.ditamap").toFile()).getDocumentElement()));
+        assertEquals(Arrays.asList(
+                "chapter:tpc_inventory-vulnerability-header.dita",
+                "topicref:tpc_inventory-exploitability-report.dita",
+                "topicref:tpc_inventory-vulnerability-details.dita"
+        ), collectElementHrefs(parseBookMapXml(tempDir.resolve("parts/expl-std/map_expl-std.ditamap").toFile()).getDocumentElement()));
+
+        // VULNERABILITY_SUMMARY_REPORT
+        List<String> expectedSumComplete = Arrays.asList(
+                "chapter:",
+                "topicref:tpc_asset-assessment-overview-modified.dita",
+                "topicref:tpc_asset-assessment-overview-unmodified.dita"
+        );
+        assertEquals(expectedSumComplete, collectElementHrefs(parseBookMapXml(tempDir.resolve("parts/sum-none/map_sum-none.ditamap").toFile()).getDocumentElement()));
+        assertEquals(expectedSumComplete, collectElementHrefs(parseBookMapXml(tempDir.resolve("parts/sum-cmp/map_sum-cmp.ditamap").toFile()).getDocumentElement()));
+        assertEquals(Arrays.asList(
+                "chapter:",
+                "topicref:tpc_asset-assessment-overview-unmodified.dita",
+                "topicref:tpc_asset-assessment-overview-modified.dita"
+        ), collectElementHrefs(parseBookMapXml(tempDir.resolve("parts/sum-std/map_sum-std.ditamap").toFile()).getDocumentElement()));
+    }
+
+    @Test
+    public void testTopicSelectionPresetsForAnnexAndLicenseDocumentation(@TempDir Path tempDir) throws Exception {
+        // Multi-artifact-type inventory
+        Inventory multiTypeInventory = new Inventory();
+        Artifact appArtifact = new Artifact();
+        appArtifact.setId("app-1");
+        appArtifact.set(Artifact.Attribute.TYPE, "application");
+        Artifact modArtifact = new Artifact();
+        modArtifact.setId("mod-1");
+        modArtifact.set(Artifact.Attribute.TYPE, "module");
+        multiTypeInventory.getArtifacts().add(appArtifact);
+        multiTypeInventory.getArtifacts().add(modArtifact);
+        assertFalse(multiTypeInventory.hasSingleArtifactType());
+        InventoryContext multiCtx = new InventoryContext(multiTypeInventory, "multi", "multi", null, null);
+
+        // Single-artifact-type inventory
+        Inventory singleTypeInventory = new Inventory();
+        Artifact singleApp = new Artifact();
+        singleApp.setId("app-only");
+        singleApp.set(Artifact.Attribute.TYPE, "application");
+        singleTypeInventory.getArtifacts().add(singleApp);
+        assertTrue(singleTypeInventory.hasSingleArtifactType());
+        InventoryContext singleCtx = new InventoryContext(singleTypeInventory, "single", "single", null, null);
+
+        // Write switch properties files for parts
+        String inventoryProps = "ae.inventory.application.effective.switch=true\n"
+                + "ae.inventory.module.effective.switch=true\n"
+                + "ae.inventory.components.no.license-switch=true\n"
+                + "ae.inventory.component.license.details.switch=false\n";
+        for (String partId : Arrays.asList("annex-std-multi", "annex-cmp-multi", "annex-std-single", "lic-doc-cmp")) {
+            Path partDir = tempDir.resolve("parts").resolve(partId);
+            Files.createDirectories(partDir);
+            Files.write(partDir.resolve("inventory-report.properties"), inventoryProps.getBytes(StandardCharsets.UTF_8));
+        }
+
+        Path initLicDir = tempDir.resolve("parts").resolve("init-lic-cmp");
+        Files.createDirectories(initLicDir);
+        Files.write(initLicDir.resolve("asset-report.properties"),
+                "ae.inventory.components.no.license-switch=true\n".getBytes(StandardCharsets.UTF_8));
+
+        DocumentPart annexStdMulti = new DocumentPart("annex-std-multi", Collections.singletonList(multiCtx), DocumentPartType.ANNEX, Collections.emptyMap(), null, null, PartPresetRegistry.PRESET_STANDARD);
+        DocumentPart annexCmpMulti = new DocumentPart("annex-cmp-multi", Collections.singletonList(multiCtx), DocumentPartType.ANNEX, Collections.emptyMap(), null, null, PartPresetRegistry.PRESET_COMPLETE);
+        DocumentPart annexStdSingle = new DocumentPart("annex-std-single", Collections.singletonList(singleCtx), DocumentPartType.ANNEX, Collections.emptyMap(), null, null, PartPresetRegistry.PRESET_STANDARD);
+        DocumentPart licDocCmp = new DocumentPart("lic-doc-cmp", Collections.singletonList(singleCtx), DocumentPartType.LICENSE_DOCUMENTATION, Collections.emptyMap(), null, null, PartPresetRegistry.PRESET_COMPLETE);
+        DocumentPart initLicCmp = new DocumentPart("init-lic-cmp", Collections.singletonList(singleCtx), DocumentPartType.INITIAL_LICENSE_DOCUMENTATION, Collections.emptyMap(), null, null, PartPresetRegistry.PRESET_COMPLETE);
+
+        DocumentDescriptor descriptor = createDescriptor(
+                DocumentType.ANNEX,
+                new HashMap<>(),
+                annexStdMulti, annexCmpMulti, annexStdSingle, licDocCmp, initLicCmp
+        );
+        descriptor.setTargetDocumentDir(tempDir.toFile());
+
+        DocumentDescriptorReport report = new DocumentDescriptorReport();
+        report.setTargetReportDir(tempDir.toFile());
+        report.createPartBookMap(descriptor);
+
+        // ANNEX multi-artifact-type keeps BOM wrapper and obeys switches
+        List<String> expectedAnnexMulti = Arrays.asList(
+                "chapter:tpc_inventory-asset.dita",
+                "topicref:tpc_inventory-bill-of-materials.dita",
+                "topicref:tpc_inventory-application-report-effective.dita",
+                "topicref:tpc_inventory-module-report-effective.dita",
+                "topicref:tpc_inventory-licensing.dita",
+                "topicref:tpc_inventory-components-no-license.dita",
+                "topicref:tpc_inventory-licenses-effective.dita",
+                "topicref:tpc_inventory-license-usage.dita"
+        );
+        assertEquals(expectedAnnexMulti, collectElementHrefs(parseBookMapXml(tempDir.resolve("parts/annex-std-multi/map_annex-std-multi.ditamap").toFile()).getDocumentElement()));
+        assertEquals(expectedAnnexMulti, collectElementHrefs(parseBookMapXml(tempDir.resolve("parts/annex-cmp-multi/map_annex-cmp-multi.ditamap").toFile()).getDocumentElement()));
+
+        // ANNEX single-artifact-type unwraps BOM wrapper
+        assertEquals(Arrays.asList(
+                "chapter:tpc_inventory-asset.dita",
+                "topicref:tpc_inventory-application-report-effective.dita",
+                "topicref:tpc_inventory-module-report-effective.dita",
+                "topicref:tpc_inventory-licensing.dita",
+                "topicref:tpc_inventory-components-no-license.dita",
+                "topicref:tpc_inventory-licenses-effective.dita",
+                "topicref:tpc_inventory-license-usage.dita"
+        ), collectElementHrefs(parseBookMapXml(tempDir.resolve("parts/annex-std-single/map_annex-std-single.ditamap").toFile()).getDocumentElement()));
+
+        // LICENSE_DOCUMENTATION puts license overview before BOM and does NOT unwrap BOM
+        assertEquals(Arrays.asList(
+                "chapter:tpc_inventory-asset.dita",
+                "topicref:tpc_license-overview.dita",
+                "topicref:tpc_inventory-components-no-license.dita",
+                "topicref:tpc_inventory-licenses-effective.dita",
+                "topicref:tpc_inventory-license-usage.dita",
+                "topicref:tpc_inventory-bill-of-materials.dita",
+                "topicref:tpc_inventory-application-report-effective.dita",
+                "topicref:tpc_inventory-module-report-effective.dita"
+        ), collectElementHrefs(parseBookMapXml(tempDir.resolve("parts/lic-doc-cmp/map_lic-doc-cmp.ditamap").toFile()).getDocumentElement()));
+
+        // INITIAL_LICENSE_DOCUMENTATION includes asset report, asset licenses, and conditional no-license topic
+        assertEquals(Arrays.asList(
+                "chapter:tpc_asset-report.dita",
+                "chapter:tpc_asset-licenses.dita",
+                "topicref:tpc_asset-no-license.dita"
+        ), collectElementHrefs(parseBookMapXml(tempDir.resolve("parts/init-lic-cmp/map_init-lic-cmp.ditamap").toFile()).getDocumentElement()));
+    }
+
+    @Test
+    public void testVulnerabilityHeaderParamsScopedToPartsAndRejectedAtDocumentLevel() {
+        Map<String, String> partParams = new HashMap<>();
+        partParams.put(PartPresetRegistry.VULNERABILITY_HEADER_TITLE, "Vulnerability Report");
+        partParams.put(PartPresetRegistry.VULNERABILITY_HEADER_BODY, "<p>Paragraph 1.</p><p>Paragraph 2.</p>");
+
+        DocumentPart vulnPart = new DocumentPart("vuln", createInventoryContexts(), DocumentPartType.VULNERABILITY_REPORT, partParams, null, null, PartPresetRegistry.PRESET_STANDARD);
+        DocumentPart explPart = new DocumentPart("expl", createInventoryContexts(), DocumentPartType.EXPLOITABILITY_REPORT, partParams, null, null, PartPresetRegistry.PRESET_STANDARD);
+        DocumentDescriptor descriptor = createDescriptor(DocumentType.VULNERABILITY_REPORT, new HashMap<>(), vulnPart, explPart);
+
+        Map<String, String> resolvedVuln = DocumentDescriptorReportGenerator.resolveEffectiveParams(vulnPart, descriptor);
+        assertEquals("Vulnerability Report", resolvedVuln.get(PartPresetRegistry.VULNERABILITY_HEADER_TITLE));
+        assertEquals("<p>Paragraph 1.</p><p>Paragraph 2.</p>", resolvedVuln.get(PartPresetRegistry.VULNERABILITY_HEADER_BODY));
+
+        Map<String, String> resolvedExpl = DocumentDescriptorReportGenerator.resolveEffectiveParams(explPart, descriptor);
+        assertEquals("Vulnerability Report", resolvedExpl.get(PartPresetRegistry.VULNERABILITY_HEADER_TITLE));
+        assertEquals("<p>Paragraph 1.</p><p>Paragraph 2.</p>", resolvedExpl.get(PartPresetRegistry.VULNERABILITY_HEADER_BODY));
+
+        Map<String, String> invalidTitleDocParams = new HashMap<>();
+        invalidTitleDocParams.put(PartPresetRegistry.VULNERABILITY_HEADER_TITLE, "Not allowed on document");
+        descriptor.setParams(invalidTitleDocParams);
+        IllegalStateException exTitle = assertThrows(IllegalStateException.class, descriptor::validate);
+        assertTrue(exTitle.getMessage().contains(PartPresetRegistry.VULNERABILITY_HEADER_TITLE));
+        assertTrue(exTitle.getMessage().contains("VULNERABILITY_REPORT"));
+        assertTrue(exTitle.getMessage().contains("EXPLOITABILITY_REPORT"));
+
+        Map<String, String> invalidBodyDocParams = new HashMap<>();
+        invalidBodyDocParams.put(PartPresetRegistry.VULNERABILITY_HEADER_BODY, "<p>Not allowed on document</p>");
+        descriptor.setParams(invalidBodyDocParams);
+        IllegalStateException exBody = assertThrows(IllegalStateException.class, descriptor::validate);
+        assertTrue(exBody.getMessage().contains(PartPresetRegistry.VULNERABILITY_HEADER_BODY));
     }
 }

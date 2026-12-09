@@ -19,8 +19,10 @@ import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.ToString;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -34,11 +36,23 @@ public final class PartPreset {
 
     private final String name;
     private final Map<String, String> defaultParams;
+    private final List<BookMapTopicNode> bookMapTopics;
 
     public PartPreset(String name, Map<String, String> defaultParams) {
+        this(name, defaultParams, Collections.emptyList());
+    }
+
+    public PartPreset(String name, Map<String, String> defaultParams, List<BookMapTopicNode> bookMapTopics) {
         this.name = Objects.requireNonNull(name, "Preset name must not be null.");
         this.defaultParams = defaultParams == null
                 ? Collections.emptyMap()
                 : Collections.unmodifiableMap(new LinkedHashMap<>(defaultParams));
+        this.bookMapTopics = bookMapTopics == null
+                ? Collections.emptyList()
+                : List.copyOf(bookMapTopics);
+    }
+
+    public boolean hasBookMapTopics() {
+        return !bookMapTopics.isEmpty();
     }
 }

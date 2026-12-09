@@ -26,6 +26,8 @@ import org.apache.velocity.runtime.resource.loader.ClasspathResourceLoader;
 import org.metaeffekt.core.document.model.DocumentDescriptor;
 import org.metaeffekt.core.document.model.DocumentPart;
 import org.metaeffekt.core.document.model.DocumentPartType;
+import org.metaeffekt.core.document.model.PartPreset;
+import org.metaeffekt.core.document.model.PartPresetRegistry;
 import org.metaeffekt.core.inventory.processor.model.AssetMetaData;
 import org.metaeffekt.core.inventory.processor.model.InventoryContext;
 import org.metaeffekt.core.inventory.processor.report.ReportUtils;
@@ -81,6 +83,7 @@ public class DocumentDescriptorReport {
     public static final String TEMPLATE_GROUP_EXPLOITABILITY_STATISTICS_REPORT_BOOKMAP = "exploitability-statistics-bookmap";
     public static final String TEMPLATE_GROUP_VULNERABILITY_SUMMARY_REPORT_BOOKMAP = "vulnerability-summary-bookmap";
     public static final String TEMPLATE_GROUP_CUSTOM_CONTENT_BOOKMAP = "custom-content-bookmap";
+    public static final String TEMPLATE_GROUP_PRESET_BOOKMAP = "preset-bookmap";
 
     /**
      * Creates a report based on the given DocumentDescriptor. This method will generate a DITA BookMap and other reports
@@ -91,6 +94,14 @@ public class DocumentDescriptorReport {
      */
     protected void createPartBookMap(DocumentDescriptor documentDescriptor) throws IOException {
         for (DocumentPart documentPart : documentDescriptor.getDocumentParts()) {
+            if (documentPart.getDocumentPartType() == DocumentPartType.VULNERABILITY_SUMMARY_PART) {
+                continue;
+            }
+            PartPreset partPreset = PartPresetRegistry.getPreset(documentPart.getDocumentPartType(), documentPart.getPreset());
+            if (partPreset != null && partPreset.hasBookMapTopics()) {
+                writePresetBookMap(documentDescriptor, documentPart, new DocumentDescriptorReportAdapters(), partPreset);
+                continue;
+            }
             if (documentPart.getDocumentPartType() == DocumentPartType.CONTEXT) {
                 writeReports(documentDescriptor, documentPart, new DocumentDescriptorReportAdapters(), TEMPLATE_GROUP_CONTEXT_BOOKMAP);
             }
@@ -112,9 +123,6 @@ public class DocumentDescriptorReport {
             if (documentPart.getDocumentPartType() == DocumentPartType.EXPLOITABILITY_STATISTICS_REPORT) {
                 writeReports(documentDescriptor, documentPart, new DocumentDescriptorReportAdapters(), TEMPLATE_GROUP_EXPLOITABILITY_STATISTICS_REPORT_BOOKMAP);
             }
-            if (documentPart.getDocumentPartType() == DocumentPartType.VULNERABILITY_SUMMARY_PART) {
-                continue;
-            }
             if (documentPart.getDocumentPartType() == DocumentPartType.VULNERABILITY_SUMMARY_REPORT) {
                 writeReports(documentDescriptor, documentPart, new DocumentDescriptorReportAdapters(), TEMPLATE_GROUP_VULNERABILITY_SUMMARY_REPORT_BOOKMAP);
             }
@@ -133,6 +141,28 @@ public class DocumentDescriptorReport {
                 writeReports(documentDescriptor, documentPart, new DocumentDescriptorReportAdapters(), TEMPLATE_GROUP_CUSTOM_CONTENT_BOOKMAP);
             }
         }
+    }
+
+    /**
+     * Writes a preset-driven DITA BookMap for a document part whose selected {@link PartPreset} defines
+     * explicit topic selection and ordering.
+     */
+    protected void writePresetBookMap(DocumentDescriptor documentDescriptor, DocumentPart documentPart,
+                                      DocumentDescriptorReportAdapters adapters, PartPreset preset)
+            throws IOException {
+        addPropertiesToAdapter(documentDescriptor, adapters);
+
+        File targetDir = new File(new File(this.targetReportDir, "parts"), documentPart.getIdentifier());
+        File targetFile = new File(targetDir, "map_" + documentPart.getIdentifier() + ".ditamap");
+
+        String templateResourcePath = TEMPLATES_BOOKMAPS_BASE_DIR + SEPARATOR_SLASH
+                + TEMPLATE_GROUP_PRESET_BOOKMAP + SEPARATOR_SLASH + "map_preset.ditamap.vt";
+
+        Map<String, Object> extraContext = new HashMap<>();
+        extraContext.put("bookMapId", "map_" + documentPart.getIdentifier());
+        extraContext.put("bookMapTopics", preset.getBookMapTopics());
+
+        produceDita(documentDescriptor, documentPart, adapters, templateResourcePath, targetFile, extraContext);
     }
 
     /**
