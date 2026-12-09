@@ -1749,6 +1749,33 @@ public class Inventory implements Serializable {
         }
     }
 
+    public void inheritThreatMetaData(Inventory inputInventory, boolean infoOnOverwrite) {
+        final Map<String, ThreatMetaData> localThreats = new HashMap<>();
+        for (ThreatMetaData threatMetaData : getThreatMetaData()) {
+            localThreats.put(threatMetaData.deriveQualifier(), threatMetaData);
+        }
+        for (ThreatMetaData threatMetaData : inputInventory.getThreatMetaData()) {
+            final String qualifier = threatMetaData.deriveQualifier();
+            if (localThreats.containsKey(qualifier)) {
+                // overwrite; the localCerts inventory contains the artifact.
+                if (infoOnOverwrite) {
+                    ThreatMetaData localThreatMetadata = localThreats.get(qualifier);
+                    if (threatMetaData.createCompareStringRepresentation().equals(
+                            localThreatMetadata.createCompareStringRepresentation())) {
+                        log.info("Threat metadata {} overwritten. Relevant content nevertheless matches. " +
+                                "Consider removing the overwrite.", qualifier);
+                    } else {
+                        log.info(String.format("Threat metadata %s overwritten. %n  %s%n  %s", qualifier,
+                                threatMetaData.createCompareStringRepresentation(),
+                                localThreatMetadata.createCompareStringRepresentation()));
+                    }
+                }
+            } else {
+                getThreatMetaData().add(threatMetaData);
+            }
+        }
+    }
+
     public void inheritInventoryInfo(Inventory inputInventory, boolean infoOnLocalOverwrite) {
         final Map<String, InventoryInfo> localInfo = new HashMap<>();
         for (InventoryInfo inventoryInfo : getInventoryInfo()) {
