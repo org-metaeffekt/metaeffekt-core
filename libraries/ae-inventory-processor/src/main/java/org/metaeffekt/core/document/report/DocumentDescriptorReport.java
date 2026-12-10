@@ -459,9 +459,10 @@ public class DocumentDescriptorReport {
         context.put("documentDescriptor", documentDescriptor);
         if (documentPart != null) {
             context.put("documentPart", documentPart);
-            if (documentPart.getFiles() != null && !documentPart.getFiles().isEmpty()) {
+            List<String> customContentFiles = documentPart.getCustomContentFiles();
+            if (!customContentFiles.isEmpty()) {
                 List<String> customFiles = new ArrayList<>();
-                for (String filePath : documentPart.getFiles()) {
+                for (String filePath : customContentFiles) {
                     customFiles.add(new File(filePath).getName());
                 }
                 context.put("customFiles", customFiles);
