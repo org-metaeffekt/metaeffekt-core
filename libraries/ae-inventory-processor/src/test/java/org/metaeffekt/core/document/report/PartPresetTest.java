@@ -695,4 +695,27 @@ public class PartPresetTest {
         IllegalStateException exDocFiles = assertThrows(IllegalStateException.class, descriptor::validate);
         assertTrue(exDocFiles.getMessage().contains("files"));
     }
+
+    @Test
+    public void testLanguageDisallowedOnPartsAndReportLanguageObsolete() {
+        DocumentPart partWithLanguage = new DocumentPart("part-lang", createInventoryContexts(), DocumentPartType.ANNEX,
+                Collections.singletonMap("language", "de"));
+        IllegalStateException exPartLang = assertThrows(IllegalStateException.class, partWithLanguage::validate);
+        assertTrue(exPartLang.getMessage().contains("language"));
+
+        DocumentPart partWithReportLanguage = new DocumentPart("part-rlang", createInventoryContexts(), DocumentPartType.ANNEX,
+                Collections.singletonMap("reportLanguage", "de"));
+        IllegalStateException exPartReportLang = assertThrows(IllegalStateException.class, partWithReportLanguage::validate);
+        assertTrue(exPartReportLang.getMessage().contains("reportLanguage"));
+
+        DocumentPart validPart = new DocumentPart("ctx", null, DocumentPartType.CONTEXT, Collections.emptyMap());
+
+        DocumentDescriptor docWithParamLanguage = createDescriptor(DocumentType.ANNEX, Collections.singletonMap("language", "de"), validPart);
+        IllegalStateException exDocParamLang = assertThrows(IllegalStateException.class, docWithParamLanguage::validate);
+        assertTrue(exDocParamLang.getMessage().contains("language"));
+
+        DocumentDescriptor docWithReportLanguage = createDescriptor(DocumentType.ANNEX, Collections.singletonMap("reportLanguage", "de"), validPart);
+        IllegalStateException exDocReportLang = assertThrows(IllegalStateException.class, docWithReportLanguage::validate);
+        assertTrue(exDocReportLang.getMessage().contains("reportLanguage"));
+    }
 }

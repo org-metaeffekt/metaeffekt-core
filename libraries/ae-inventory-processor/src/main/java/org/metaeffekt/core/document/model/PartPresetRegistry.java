@@ -87,6 +87,10 @@ public final class PartPresetRegistry {
     // CUSTOM_CONTENT part-scoped parameter keys
     public static final String CUSTOM_CONTENT_FILES = "files";
 
+    // Disallowed / obsolete language parameter keys (language is only supported as the document-level field)
+    public static final String DOCUMENT_LANGUAGE = "language";
+    public static final String OBSOLETE_REPORT_LANGUAGE = "reportLanguage";
+
     private static final Map<DocumentPartType, Map<String, String>> BASE_DEFAULTS;
     private static final Map<DocumentPartType, Map<String, PartPreset>> PRESETS;
     private static final Map<DocumentPartType, Set<String>> PART_SCOPED_PARAM_KEYS;
@@ -458,6 +462,14 @@ public final class PartPresetRegistry {
             return;
         }
         for (String key : documentParams.keySet()) {
+            if (OBSOLETE_REPORT_LANGUAGE.equals(key)) {
+                throw new IllegalStateException("Parameter '" + OBSOLETE_REPORT_LANGUAGE
+                        + "' is obsolete and has been removed. Configure the document-level 'language' field instead.");
+            }
+            if (DOCUMENT_LANGUAGE.equals(key)) {
+                throw new IllegalStateException("Parameter '" + DOCUMENT_LANGUAGE
+                        + "' must not be configured under 'params'. Configure the document-level 'language' field instead.");
+            }
             Set<DocumentPartType> ownerTypes = PARAM_KEY_TO_PART_TYPES.get(key);
             if (ownerTypes != null && !ownerTypes.isEmpty()) {
                 String ownerDescription = ownerTypes.size() == 1
@@ -471,15 +483,23 @@ public final class PartPresetRegistry {
 
     /**
      * Validates that none of the part-scoped parameters configured on {@code partType} belong exclusively
-     * to a different {@link DocumentPartType}.
+     * to a different {@link DocumentPartType}, and that document-only/obsolete language parameters are not set on parts.
      *
-     * @throws IllegalStateException if a parameter key scoped to other part type(s) is found in {@code partParams}
+     * @throws IllegalStateException if a disallowed or mis-scoped parameter key is found in {@code partParams}
      */
     public static void validatePartParams(DocumentPartType partType, Map<String, String> partParams) {
         if (partParams == null || partParams.isEmpty()) {
             return;
         }
         for (String key : partParams.keySet()) {
+            if (OBSOLETE_REPORT_LANGUAGE.equals(key)) {
+                throw new IllegalStateException("Parameter '" + OBSOLETE_REPORT_LANGUAGE
+                        + "' is obsolete and not allowed on part level. Configure the document-level 'language' field instead.");
+            }
+            if (DOCUMENT_LANGUAGE.equals(key)) {
+                throw new IllegalStateException("Parameter '" + DOCUMENT_LANGUAGE
+                        + "' is not allowed on part level. Configure the document-level 'language' field instead.");
+            }
             Set<DocumentPartType> ownerTypes = PARAM_KEY_TO_PART_TYPES.get(key);
             if (ownerTypes != null && !ownerTypes.isEmpty() && !ownerTypes.contains(partType)) {
                 String ownerDescription = ownerTypes.size() == 1

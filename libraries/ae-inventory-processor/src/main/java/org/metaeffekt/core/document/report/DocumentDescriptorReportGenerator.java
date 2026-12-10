@@ -479,8 +479,6 @@ public class DocumentDescriptorReportGenerator {
                 break;
         }
 
-        builder.reportLanguage(documentDescriptor.getLanguage());
-
         // automatically propagate all parameters to the builder using reflection
         for (Map.Entry<String, String> entry : mergedParams.entrySet()) {
             String key = entry.getKey();
@@ -505,6 +503,9 @@ public class DocumentDescriptorReportGenerator {
                 log.warn("Could not apply parameter '{}' to builder", key, e);
             }
         }
+
+        // Enforce document-level language after reflection so merged params can never override it
+        builder.language(documentDescriptor.getLanguage());
 
         // Ensure all parameters, including dynamically added ones with dots, are available in customParams
         builder.customParams(mergedParams);

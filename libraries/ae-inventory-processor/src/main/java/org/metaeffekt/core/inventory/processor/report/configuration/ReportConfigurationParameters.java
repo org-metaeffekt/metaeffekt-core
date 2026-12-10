@@ -47,7 +47,7 @@ public class ReportConfigurationParameters {
      * Determines which language files are used in the report templates. Supports english and german.
      */
     @Builder.Default
-    private final String reportLanguage = "en";
+    private final String language = "en";
 
     /**
      * Flag indicating whether to include inofficial OSI status information, when detailing license characteristics.
