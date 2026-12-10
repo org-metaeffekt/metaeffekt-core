@@ -18,16 +18,20 @@ package org.metaeffekt.core.inventory.processor.report.configuration.csp;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
+import org.apache.commons.lang3.StringUtils;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.metaeffekt.core.inventory.processor.configuration.ProcessConfiguration;
 import org.metaeffekt.core.inventory.processor.configuration.ProcessConfigurationProperty;
 import org.metaeffekt.core.inventory.processor.configuration.ProcessMisconfiguration;
 import org.metaeffekt.core.inventory.processor.configuration.converter.JsonArrayConverter;
+import org.metaeffekt.core.inventory.processor.model.VulnerabilityMetaData;
 import org.metaeffekt.core.inventory.processor.report.configuration.CentralSecurityPolicyConfiguration;
-import org.metaeffekt.core.inventory.processor.report.configuration.CentralSecurityPolicyConfiguration.VulnerabilityStatusMapper;
 
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * Node <code>report</code> of the {@link CentralSecurityPolicyConfiguration}, defining how content is presented in reports and dashboards.<br>
@@ -45,7 +49,7 @@ public class CspReportConfiguration extends ProcessConfiguration {
      * See {@link VulnerabilityStatusMapper} for the mapping of each.<br>
      * Default: <code>default</code>
      */
-    private String vulnerabilityStatusMapper = CentralSecurityPolicyConfiguration.VULNERABILITY_STATUS_DISPLAY_MAPPER_DEFAULT.getName();
+    private String vulnerabilityStatusMapper = VULNERABILITY_STATUS_DISPLAY_MAPPER_DEFAULT.getName();
 
     /**
      * Orders the providers of equivalent vulnerability representations, such as a CVE from the NVD, an entry from the EUVD, or a custom vulnerability, by preference.<br>
@@ -75,7 +79,7 @@ public class CspReportConfiguration extends ProcessConfiguration {
     private String overviewTablesForAdvisories = FilterCriterion.INACTIVE;
 
     public VulnerabilityStatusMapper getVulnerabilityStatusMapper() {
-        return accessCachedProperty("vulnerabilityStatusMapper", vulnerabilityStatusMapper, CentralSecurityPolicyConfiguration::getStatusMapperByName);
+        return accessCachedProperty("vulnerabilityStatusMapper", vulnerabilityStatusMapper, CspReportConfiguration::getStatusMapperByName);
     }
 
     public CspReportConfiguration setVulnerabilityStatusMapper(VulnerabilityStatusMapper vulnerabilityStatusMapper) {
@@ -114,5 +118,237 @@ public class CspReportConfiguration extends ProcessConfiguration {
                 misconfigurations.add(new ProcessMisconfiguration(field, "Entry must be a JSON object: " + array.get(i)));
             }
         }
+    }
+
+    /**
+     * Defines a java mapper {@link Function} and a string that represents the mapper function as a JavaScript
+     * function.<br>
+     * As of writing this entry, there are three distinct supported official mappers used for different purposes in the
+     * reporting stage. Even if configured differently in the {@link CentralSecurityPolicyConfiguration}, some display
+     * elements will still force a certain display mapper for consistency.
+     * <table>
+     *     <caption>Mapper overview</caption>
+     *     <tr>
+     *         <th>Initial Status</th>
+     *         <th>unmodified / default</th>
+     *         <th>abstracted</th>
+     *         <th>review state</th>
+     *     </tr>
+     *     <tr>
+     *         <td>null / empty</td>
+     *         <td><code>in review</code></td>
+     *         <td><code>potentially affected</code></td>
+     *         <td><code>in review</code></td>
+     *     </tr>
+     *     <tr>
+     *         <td>in review</td>
+     *         <td><code>in review</code></td>
+     *         <td><code>potentially affected</code></td>
+     *         <td><code>in review</code></td>
+     *     </tr>
+     *     <tr>
+     *         <td>applicable</td>
+     *         <td><code>applicable</code></td>
+     *         <td><code>affected</code></td>
+     *         <td><code>reviewed</code></td>
+     *     </tr>
+     *     <tr>
+     *         <td>not applicable</td>
+     *         <td><code>not applicable</code></td>
+     *         <td><code>not affected</code></td>
+     *         <td><code>reviewed</code></td>
+     *     </tr>
+     *     <tr>
+     *         <td>insignificant</td>
+     *         <td><code>insignificant</code></td>
+     *         <td><code>potentially affected</code></td>
+     *         <td><code>insignificant</code></td>
+     *     </tr>
+     *     <tr>
+     *         <td>void</td>
+     *         <td><code>void</code></td>
+     *         <td><code>not affected</code></td>
+     *         <td><code>void</code></td>
+     *     </tr>
+     *     <tr>
+     *         <td>other</td>
+     *         <td><code>other</code></td>
+     *         <td><code>other</code></td>
+     *         <td><code>other</code></td>
+     *     </tr>
+     *     <tr>
+     *         <td>Usage</td>
+     *         <td>
+     *             The VAD uses this mapper at almost all places and is not configurable otherwise.<br>
+     *             Is the default mapper for the status chapters in the Report and the Report overview table.
+     *         </td>
+     *         <td>
+     *             Is intended to be used in the Report, but never used as default, except for the summary report title page summary.
+     *         </td>
+     *         <td>
+     *             Is currently only used for the overview chart in the VAD.
+     *         </td>
+     *     </tr>
+     * </table>
+     */
+    public static class VulnerabilityStatusMapper {
+        private final String name;
+        private final Function<String, String> mapper;
+        private final List<String> statusNames;
+        private final List<String> assessedStatusNames;
+        private final String jsMappingFunction;
+
+        public VulnerabilityStatusMapper(String name, List<String> statusNames, List<String> assessedStatusNames, Function<String, String> mapper, String jsMappingFunction) {
+            this.name = name;
+            this.mapper = mapper;
+            this.statusNames = statusNames;
+            this.assessedStatusNames = assessedStatusNames;
+            this.jsMappingFunction = jsMappingFunction;
+        }
+
+        public String getName() {
+            return name;
+        }
+
+        public Function<String, String> getMapper() {
+            return mapper;
+        }
+
+        public List<String> getStatusNames() {
+            return statusNames;
+        }
+
+        public List<String> getAssessedStatusNames() {
+            return assessedStatusNames;
+        }
+
+        public String getJsMappingFunction(String name) {
+            return "function " + name + "(status) { " + jsMappingFunction + " }";
+        }
+
+        public VulnerabilityStatusMapper withName(String name) {
+            return new VulnerabilityStatusMapper(name, statusNames, assessedStatusNames, mapper, jsMappingFunction);
+        }
+    }
+
+    public final static VulnerabilityStatusMapper VULNERABILITY_STATUS_DISPLAY_MAPPER_UNMODIFIED = new VulnerabilityStatusMapper(
+            "unmodified",
+            Arrays.asList(VulnerabilityMetaData.STATUS_VALUE_APPLICABLE, VulnerabilityMetaData.STATUS_VALUE_IN_REVIEW,
+                    VulnerabilityMetaData.STATUS_VALUE_NOTAPPLICABLE, VulnerabilityMetaData.STATUS_VALUE_INSIGNIFICANT,
+                    VulnerabilityMetaData.STATUS_VALUE_VOID),
+            Arrays.asList(VulnerabilityMetaData.STATUS_VALUE_APPLICABLE, VulnerabilityMetaData.STATUS_VALUE_NOTAPPLICABLE,
+                    VulnerabilityMetaData.STATUS_VALUE_VOID),
+            name -> {
+                if (StringUtils.isEmpty(name)) {
+                    return VulnerabilityMetaData.STATUS_VALUE_IN_REVIEW;
+                }
+
+                if (VulnerabilityMetaData.STATUS_VALUE_APPLICABLE.equalsIgnoreCase(name)) {
+                    return VulnerabilityMetaData.STATUS_VALUE_APPLICABLE;
+                }
+
+                // FIXME: when would the status be "Potential Vulnerability"?
+                if ("potential vulnerability".equalsIgnoreCase(name)) {
+                    return VulnerabilityMetaData.STATUS_VALUE_APPLICABLE;
+                }
+
+                return name;
+            },
+            "if (status === null || status === '') { " +
+                    "return '" + VulnerabilityMetaData.STATUS_VALUE_IN_REVIEW + "'; " +
+                    "} else if (status === '" + VulnerabilityMetaData.STATUS_VALUE_APPLICABLE + "') { " +
+                    "return '" + VulnerabilityMetaData.STATUS_VALUE_APPLICABLE + "'; " +
+                    "} else if (status === 'potential vulnerability') { " +
+                    "return '" + VulnerabilityMetaData.STATUS_VALUE_APPLICABLE + "'; " +
+                    "} else { " +
+                    "return status; " +
+                    "}");
+
+    public final static VulnerabilityStatusMapper VULNERABILITY_STATUS_DISPLAY_MAPPER_DEFAULT = VULNERABILITY_STATUS_DISPLAY_MAPPER_UNMODIFIED.withName("default");
+
+    public final static VulnerabilityStatusMapper VULNERABILITY_STATUS_DISPLAY_MAPPER_ABSTRACTED = new VulnerabilityStatusMapper(
+            "abstracted",
+            Arrays.asList("affected", "potentially affected", "not affected"),
+            Arrays.asList("affected", "not affected"),
+            name -> {
+                if (StringUtils.isEmpty(name)) { // in review (implicit)
+                    return "potentially affected";
+                }
+
+                switch (name) {
+                    case VulnerabilityMetaData.STATUS_VALUE_APPLICABLE:
+                        return "affected";
+
+                    case VulnerabilityMetaData.STATUS_VALUE_NOTAPPLICABLE:
+                    case VulnerabilityMetaData.STATUS_VALUE_VOID:
+                        return "not affected";
+
+                    case VulnerabilityMetaData.STATUS_VALUE_INSIGNIFICANT:
+                    case VulnerabilityMetaData.STATUS_VALUE_IN_REVIEW:
+                        return "potentially affected";
+
+                    default:
+                        return name;
+                }
+            },
+            "if (status === null || status === '') { " +
+                    "return 'potentially affected'; " +
+                    "} else if (status === '" + VulnerabilityMetaData.STATUS_VALUE_APPLICABLE + "') { " +
+                    "return 'affected'; " +
+                    "} else if (status === '" + VulnerabilityMetaData.STATUS_VALUE_NOTAPPLICABLE + "') { " +
+                    "return 'not affected'; " +
+                    "} else if (status === '" + VulnerabilityMetaData.STATUS_VALUE_VOID + "') { " +
+                    "return 'not affected'; " +
+                    "} else if (status === '" + VulnerabilityMetaData.STATUS_VALUE_INSIGNIFICANT + "') { " +
+                    "return 'potentially affected'; " +
+                    "} else if (status === '" + VulnerabilityMetaData.STATUS_VALUE_IN_REVIEW + "') { " +
+                    "return 'potentially affected'; " +
+                    "} else { " +
+                    "return status; " +
+                    "}");
+
+    public final static VulnerabilityStatusMapper VULNERABILITY_STATUS_DISPLAY_MAPPER_REVIEW_STATE = new VulnerabilityStatusMapper(
+            "review state",
+            Arrays.asList("reviewed", VulnerabilityMetaData.STATUS_VALUE_IN_REVIEW, VulnerabilityMetaData.STATUS_VALUE_INSIGNIFICANT, VulnerabilityMetaData.STATUS_VALUE_VOID),
+            Arrays.asList("reviewed", VulnerabilityMetaData.STATUS_VALUE_VOID),
+            name -> {
+                final String baseMappedName = VULNERABILITY_STATUS_DISPLAY_MAPPER_UNMODIFIED.getMapper().apply(name);
+
+                switch (baseMappedName) {
+                    case VulnerabilityMetaData.STATUS_VALUE_APPLICABLE:
+                    case VulnerabilityMetaData.STATUS_VALUE_NOTAPPLICABLE:
+                        return "reviewed";
+                    default:
+                        return baseMappedName;
+                }
+            },
+            VULNERABILITY_STATUS_DISPLAY_MAPPER_UNMODIFIED.getJsMappingFunction("internalUnmodifiedMapper") +
+                    "status = internalUnmodifiedMapper(status);" +
+                    "if (status === null || status === '') { " +
+                    "return '" + VulnerabilityMetaData.STATUS_VALUE_IN_REVIEW + "'; " +
+                    "} else if (status === '" + VulnerabilityMetaData.STATUS_VALUE_APPLICABLE + "') { " +
+                    "return 'reviewed'; " +
+                    "} else if (status === '" + VulnerabilityMetaData.STATUS_VALUE_NOTAPPLICABLE + "') { " +
+                    "return 'reviewed'; " +
+                    "} else { " +
+                    "return status; " +
+                    "}");
+
+    private final static List<VulnerabilityStatusMapper> REGISTERED_VULNERABILITY_STATUS_DISPLAY_MAPPERS = Arrays.asList(
+            VULNERABILITY_STATUS_DISPLAY_MAPPER_UNMODIFIED,
+            VULNERABILITY_STATUS_DISPLAY_MAPPER_DEFAULT,
+            VULNERABILITY_STATUS_DISPLAY_MAPPER_ABSTRACTED,
+            VULNERABILITY_STATUS_DISPLAY_MAPPER_REVIEW_STATE
+    );
+
+    public static List<VulnerabilityStatusMapper> getRegisteredVulnerabilityStatusDisplayMappers() {
+        return Collections.unmodifiableList(REGISTERED_VULNERABILITY_STATUS_DISPLAY_MAPPERS);
+    }
+
+    public static VulnerabilityStatusMapper getStatusMapperByName(String name) {
+        return REGISTERED_VULNERABILITY_STATUS_DISPLAY_MAPPERS.stream()
+                .filter(m -> m.getName().equals(name))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Unknown status mapper: " + name));
     }
 }

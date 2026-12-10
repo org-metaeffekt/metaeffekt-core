@@ -226,7 +226,7 @@ public class StatisticsOverviewTable extends AbstractStatisticsOverviewTable<Sta
 
         public SeverityToStatusRow(CentralSecurityPolicyConfiguration securityPolicy, String severity) {
             super(severity);
-            for (String requiredCategories : securityPolicy.getVulnerabilityStatusDisplayMapper().getStatusNames()) {
+            for (String requiredCategories : securityPolicy.getReport().getVulnerabilityStatusMapper().getStatusNames()) {
                 this.statusCountMap.put(requiredCategories, 0);
             }
         }
@@ -248,7 +248,7 @@ public class StatisticsOverviewTable extends AbstractStatisticsOverviewTable<Sta
 
         protected String calculateAssessed(CentralSecurityPolicyConfiguration securityPolicy) {
             int total = 0;
-            for (String totalName : securityPolicy.getVulnerabilityStatusDisplayMapper().getStatusNames()) {
+            for (String totalName : securityPolicy.getReport().getVulnerabilityStatusMapper().getStatusNames()) {
                 total += this.statusCountMap.getOrDefault(totalName, 0);
             }
 
@@ -264,7 +264,7 @@ public class StatisticsOverviewTable extends AbstractStatisticsOverviewTable<Sta
 
         protected int getExactAssessedCount(CentralSecurityPolicyConfiguration securityPolicy) {
             int assessed = 0;
-            for (String assessedName : securityPolicy.getVulnerabilityStatusDisplayMapper().getAssessedStatusNames()) {
+            for (String assessedName : securityPolicy.getReport().getVulnerabilityStatusMapper().getAssessedStatusNames()) {
                 assessed += this.statusCountMap.getOrDefault(assessedName, 0);
             }
             return assessed;

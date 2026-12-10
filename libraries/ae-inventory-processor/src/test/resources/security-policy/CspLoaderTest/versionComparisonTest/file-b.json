@@ -3,8 +3,13 @@
   "configurations": [
     {
       "id": "config a",
+      "activeByDefault": true,
       "configuration": {
-        "includeAdvisoryTypes": ["notice"]
+        "filter": {
+          "advisory": {
+            "types": ["notice"]
+          }
+        }
       }
     }
   ]

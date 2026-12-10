@@ -68,6 +68,12 @@ public class CspScoringPriorityConfiguration extends ProcessConfiguration {
 
         if (this.severityRanges == null) {
             misconfigurations.add(new ProcessMisconfiguration("scoring.priority.severityRanges", "Must not be null"));
+        } else {
+            try {
+                this.getSeverityRanges();
+            } catch (IllegalArgumentException e) {
+                misconfigurations.add(new ProcessMisconfiguration("scoring.priority.severityRanges", "Invalid severity ranges syntax: " + this.severityRanges));
+            }
         }
     }
 }

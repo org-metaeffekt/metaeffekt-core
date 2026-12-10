@@ -2,24 +2,42 @@
   {
     "id": "config d",
     "configuration": {
-      "insignificantThreshold": 7.8,
-      "includeAdvisoryTypes": ["alert"]
+      "assessment": {
+        "insignificantThreshold": 7.8
+      },
+      "filter": {
+        "advisory": {
+          "types": ["alert"]
+        }
+      }
     }
   },
   {
     "id": "config a",
     "extends": ["config b"],
     "configuration": {
-      "cvssSeverityRanges": "escalate:strong-red:9.0:,due:strong-dark-orange:7.0:8.9,elevated:strong-light-orange::6.9",
-      "cvssVersionSelectionPolicy": ["HIGHEST"],
-      "includeAdvisoryTypes": ["notice"]
+      "scoring": {
+        "cvss": {
+          "severityRanges": "escalate:strong-red:9.0:,due:strong-dark-orange:7.0:8.9,elevated:strong-light-orange::6.9",
+          "versionSelectionPolicy": ["HIGHEST"]
+        }
+      },
+      "filter": {
+        "advisory": {
+          "types": ["notice"]
+        }
+      }
     }
   },
   {
     "id": "config b",
     "extends": ["config e"],
     "configuration": {
-      "cvssSeverityRanges": ">0.8:strong-red:0.8:,>0.1:strong-light-orange:0.1:0.8,>0.01:strong-yellow:0.01:0.1,≤0.01:pastel-gray::0.01"
+      "scoring": {
+        "cvss": {
+          "severityRanges": ">0.8:strong-red:0.8:,>0.1:strong-light-orange:0.1:0.8,>0.01:strong-yellow:0.01:0.1,≤0.01:pastel-gray::0.01"
+        }
+      }
     }
   },
   {

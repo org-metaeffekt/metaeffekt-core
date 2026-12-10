@@ -25,9 +25,13 @@ import org.metaeffekt.core.inventory.processor.configuration.ProcessMisconfigura
 import org.metaeffekt.core.inventory.processor.configuration.converter.FieldConverter;
 import org.metaeffekt.core.inventory.processor.report.configuration.CentralSecurityPolicyConfiguration;
 import org.metaeffekt.core.security.cvss.CvssSeverityRanges;
+import org.metaeffekt.core.security.cvss.CvssSource.CvssIssuingEntityRole;
+import org.metaeffekt.core.security.cvss.KnownCvssEntities;
 import org.metaeffekt.core.security.cvss.processor.CvssSelectionResult.CvssScoreVersionSelectionPolicy;
 import org.metaeffekt.core.security.cvss.processor.CvssSelector;
+import org.metaeffekt.core.security.cvss.processor.CvssSelector.*;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -40,25 +44,122 @@ import java.util.Map;
 @Accessors(chain = true)
 public class CspScoringCvssConfiguration extends ProcessConfiguration {
 
+    public final static CvssSelector CVSS_SELECTOR_INITIAL = new CvssSelector(Collections.singletonList(
+            new CvssRule(MergingMethod.ALL,
+                    // NIST NVD
+                    new SourceSelectorEntry(KnownCvssEntities.NVD, CvssIssuingEntityRole.CNA, KnownCvssEntities.NVD),
+                    // ENISA EUVD
+                    new SourceSelectorEntry(KnownCvssEntities.EUVD, SourceSelectorEntry.ANY_ROLE, SourceSelectorEntry.ANY_ENTITY),
+
+                    // MSRC
+                    new SourceSelectorEntry(KnownCvssEntities.MSRC, SourceSelectorEntry.ANY_ROLE, SourceSelectorEntry.ANY_ENTITY),
+                    new SourceSelectorEntry(KnownCvssEntities.NVD, CvssIssuingEntityRole.CNA, KnownCvssEntities.MSRC),
+
+                    // GHSA
+                    new SourceSelectorEntry(KnownCvssEntities.GHSA, SourceSelectorEntry.ANY_ROLE, SourceSelectorEntry.ANY_ENTITY),
+                    new SourceSelectorEntry(KnownCvssEntities.NVD, CvssIssuingEntityRole.CNA, KnownCvssEntities.GHSA),
+
+                    // OSV
+                    new SourceSelectorEntry(KnownCvssEntities.OSV, SourceSelectorEntry.ANY_ROLE, KnownCvssEntities.GHSA),
+                    new SourceSelectorEntry(KnownCvssEntities.OSV, SourceSelectorEntry.ANY_ROLE, SourceSelectorEntry.ANY_ENTITY),
+
+                    // CSAF
+                    new SourceSelectorEntry(KnownCvssEntities.CSAF, SourceSelectorEntry.ANY_ROLE, SourceSelectorEntry.ANY_ENTITY),
+
+                    // other NVD
+                    new SourceSelectorEntry(KnownCvssEntities.NVD, SourceSelectorEntry.ANY_ROLE, SourceSelectorEntry.ANY_ENTITY),
+                    // CERT-SEI
+                    new SourceSelectorEntry(KnownCvssEntities.CERT_SEI, SourceSelectorEntry.ANY_ROLE, SourceSelectorEntry.ANY_ENTITY),
+                    // any other, but not assessment
+                    new SourceSelectorEntry(
+                            Arrays.asList(new SourceSelectorEntryEntry<>(KnownCvssEntities.ASSESSMENT, true)),
+                            Arrays.asList(new SourceSelectorEntryEntry<>(SourceSelectorEntry.ANY_ROLE)),
+                            Arrays.asList(new SourceSelectorEntryEntry<>(SourceSelectorEntry.ANY_ENTITY))
+                    )
+            )
+    ));
+
+    public final static CvssSelector CVSS_SELECTOR_CONTEXT = new CvssSelector(Arrays.asList(
+            new CvssRule(MergingMethod.ALL,
+                    // NIST NVD
+                    new SourceSelectorEntry(KnownCvssEntities.NVD, CvssIssuingEntityRole.CNA, KnownCvssEntities.NVD),
+                    // ENISA EUVD
+                    new SourceSelectorEntry(KnownCvssEntities.EUVD, SourceSelectorEntry.ANY_ROLE, SourceSelectorEntry.ANY_ENTITY),
+
+                    // MSRC
+                    new SourceSelectorEntry(KnownCvssEntities.MSRC, SourceSelectorEntry.ANY_ROLE, SourceSelectorEntry.ANY_ENTITY),
+                    new SourceSelectorEntry(KnownCvssEntities.NVD, CvssIssuingEntityRole.CNA, KnownCvssEntities.MSRC),
+
+                    // GHSA
+                    new SourceSelectorEntry(KnownCvssEntities.GHSA, SourceSelectorEntry.ANY_ROLE, SourceSelectorEntry.ANY_ENTITY),
+                    new SourceSelectorEntry(KnownCvssEntities.NVD, CvssIssuingEntityRole.CNA, KnownCvssEntities.GHSA),
+
+                    // OSV
+                    new SourceSelectorEntry(KnownCvssEntities.OSV, SourceSelectorEntry.ANY_ROLE, KnownCvssEntities.GHSA),
+                    new SourceSelectorEntry(KnownCvssEntities.OSV, SourceSelectorEntry.ANY_ROLE, SourceSelectorEntry.ANY_ENTITY),
+
+                    // CSAF
+                    new SourceSelectorEntry(KnownCvssEntities.CSAF, SourceSelectorEntry.ANY_ROLE, SourceSelectorEntry.ANY_ENTITY),
+
+                    // other NVD
+                    new SourceSelectorEntry(KnownCvssEntities.NVD, SourceSelectorEntry.ANY_ROLE, SourceSelectorEntry.ANY_ENTITY),
+
+                    // CERT-SEI
+                    new SourceSelectorEntry(KnownCvssEntities.CERT_SEI, SourceSelectorEntry.ANY_ROLE, SourceSelectorEntry.ANY_ENTITY),
+
+                    // any other, but not assessment
+                    new SourceSelectorEntry(
+                            Arrays.asList(new SourceSelectorEntryEntry<>(KnownCvssEntities.ASSESSMENT, true)),
+                            Arrays.asList(new SourceSelectorEntryEntry<>(SourceSelectorEntry.ANY_ROLE)),
+                            Arrays.asList(new SourceSelectorEntryEntry<>(SourceSelectorEntry.ANY_ENTITY))
+                    )
+            ),
+            // assessment
+            new CvssRule(MergingMethod.ALL,
+                    Collections.singletonList(new SelectorStatsCollector("assessment", CvssSelector.StatsCollectorProvider.PRESENCE, CvssSelector.StatsCollectorSetType.ADD)),
+                    Collections.emptyList(),
+                    new SourceSelectorEntry(KnownCvssEntities.ASSESSMENT, SourceSelectorEntry.ANY_ROLE, KnownCvssEntities.ASSESSMENT_ALL)),
+            new CvssRule(MergingMethod.LOWER,
+                    Collections.singletonList(new SelectorStatsCollector("assessment", CvssSelector.StatsCollectorProvider.PRESENCE, CvssSelector.StatsCollectorSetType.ADD)),
+                    Collections.emptyList(),
+                    new SourceSelectorEntry(KnownCvssEntities.ASSESSMENT, SourceSelectorEntry.ANY_ROLE, KnownCvssEntities.ASSESSMENT_LOWER)),
+            new CvssRule(MergingMethod.HIGHER,
+                    Collections.singletonList(new SelectorStatsCollector("assessment", CvssSelector.StatsCollectorProvider.PRESENCE, CvssSelector.StatsCollectorSetType.ADD)),
+                    Collections.emptyList(),
+                    new SourceSelectorEntry(KnownCvssEntities.ASSESSMENT, SourceSelectorEntry.ANY_ROLE, KnownCvssEntities.ASSESSMENT_HIGHER)),
+            new CvssRule(MergingMethod.LOWER_METRIC,
+                    Collections.singletonList(new SelectorStatsCollector("assessment", CvssSelector.StatsCollectorProvider.PRESENCE, CvssSelector.StatsCollectorSetType.ADD)),
+                    Collections.emptyList(),
+                    new SourceSelectorEntry(KnownCvssEntities.ASSESSMENT, SourceSelectorEntry.ANY_ROLE, KnownCvssEntities.ASSESSMENT_LOWER_METRIC)),
+            new CvssRule(MergingMethod.HIGHER_METRIC,
+                    Collections.singletonList(new SelectorStatsCollector("assessment", CvssSelector.StatsCollectorProvider.PRESENCE, CvssSelector.StatsCollectorSetType.ADD)),
+                    Collections.emptyList(),
+                    new SourceSelectorEntry(KnownCvssEntities.ASSESSMENT, SourceSelectorEntry.ANY_ROLE, KnownCvssEntities.ASSESSMENT_HIGHER_METRIC))
+    ), Collections.singletonList(
+            new SelectorStatsEvaluator("assessment", CvssSelector.StatsEvaluatorOperation.EQUAL, CvssSelector.EvaluatorAction.RETURN_NULL, 0)
+    ), Collections.singletonList(
+            new SelectorVectorEvaluator(CvssSelector.VectorEvaluatorOperation.IS_BASE_FULLY_DEFINED, true, CvssSelector.EvaluatorAction.RETURN_NULL)
+    ));
+
     /**
      * Specifies rules that are applied step by step to overlay several selected vectors from different sources to calculate a resulting vector.
      * This selector provides the &ldquo;provided&rdquo; or &ldquo;initial&rdquo; vectors.<br>
      * By default, this excludes user assessment vectors, only selecting provided vectors from external data sources, starting with the NVD and working its way through several other providers.<br>
      * CVSS selectors are applied per CVSS version, meaning there will be multiple selected vectors (one per version).
      * See <code>versionSelectionPolicy</code> to change which vector version is then selected for display and calculations (severity, status, &hellip;).<p>
-     * Default: JSON object value of {@link CentralSecurityPolicyConfiguration#CVSS_SELECTOR_INITIAL}
+     * Default: JSON object value of {@link #CVSS_SELECTOR_INITIAL}
      */
     @ProcessConfigurationProperty(converter = CvssSelectorConverter.class)
-    private String initialSelector = CentralSecurityPolicyConfiguration.CVSS_SELECTOR_INITIAL.toJson().toString();
+    private String initialSelector = CVSS_SELECTOR_INITIAL.toJson().toString();
 
     /**
      * See <code>initialSelector</code> for more information.<br>
      * This selector provides the &ldquo;context&rdquo; vectors, including assessments.<br>
      * By default, it includes user-defined assessments that modify or override base vector metrics from external data sources.<p>
-     * Default: JSON object value of {@link CentralSecurityPolicyConfiguration#CVSS_SELECTOR_CONTEXT}
+     * Default: JSON object value of {@link #CVSS_SELECTOR_CONTEXT}
      */
     @ProcessConfigurationProperty(converter = CvssSelectorConverter.class)
-    private String contextSelector = CentralSecurityPolicyConfiguration.CVSS_SELECTOR_CONTEXT.toJson().toString();
+    private String contextSelector = CVSS_SELECTOR_CONTEXT.toJson().toString();
 
     /**
      * A list of {@link CvssScoreVersionSelectionPolicy} entries used to pick the final vector for display and calculation.<br>
@@ -133,6 +234,12 @@ public class CspScoringCvssConfiguration extends ProcessConfiguration {
 
         if (this.severityRanges == null) {
             misconfigurations.add(new ProcessMisconfiguration("scoring.cvss.severityRanges", "Must not be null"));
+        } else {
+            try {
+                this.getSeverityRanges();
+            } catch (IllegalArgumentException e) {
+                misconfigurations.add(new ProcessMisconfiguration("scoring.cvss.severityRanges", "Invalid severity ranges syntax: " + this.severityRanges));
+            }
         }
     }
 

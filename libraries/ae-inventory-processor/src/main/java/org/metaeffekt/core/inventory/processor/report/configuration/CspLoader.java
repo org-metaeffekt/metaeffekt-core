@@ -15,7 +15,10 @@
  */
 package org.metaeffekt.core.inventory.processor.report.configuration;
 
+import lombok.AccessLevel;
 import lombok.Data;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.json.JSONArray;
@@ -33,6 +36,29 @@ import java.util.stream.Collectors;
 @Slf4j
 @Data
 public class CspLoader {
+
+    /**
+     * Paths of the policy whose values are replaced as a whole when policy entries are merged, where it would not make sense for them to not be fully replaced.
+     * This is necessary for JSON objects that would otherwise not replace a full subtree, and rather replace the leaf nodes individually.<br>
+     * The merge strategy for all other non-JSON-object keys, applied in the order the entries are loaded:
+     * <ul>
+     *     <li>An explicit <code>null</code> removes the key from the merged result, so that the field keeps its default.</li>
+     *     <li>JSON objects are merged per key recursively, so that an entry only replaces the leaf values it defines.</li>
+     *     <li>All other values, including arrays, replace the previous value, arrays are never appended.</li>
+     * </ul>
+     * The listed paths describe values that are considered atomic.
+     * These are:
+     * <ul>
+     *     <li>CVSS selectors (initial, context)</li>
+     *     <li>Priority score contributor configuration</li>
+     * </ul>
+     */
+    private final static Set<String> ATOMIC_MERGE_PATHS = new HashSet<>(Arrays.asList(
+            "scoring.cvss.initialSelector",
+            "scoring.cvss.contextSelector",
+            "scoring.priority.contributors"
+    ));
+
     private File file;
     private List<File> files = new ArrayList<>();
     private String inlineOverwriteJson;
@@ -87,7 +113,7 @@ public class CspLoader {
         final List<CspLoaderEntry> allEntries = new ArrayList<>();
         for (File policyFile : policyFiles) {
             log.info("├── Loading: file://{}", canonicalOrAbsolute(policyFile));
-            final List<CspLoaderEntry> entries = CspLoaderEntry.fromFile(this, policyFile);
+            final List<CspLoaderEntry> entries = CspLoaderEntry.fromFile(policyFile);
             log.info("│   └── File provides {} configuration{}: {}", entries.size(), entries.size() == 1 ? "" : "s", entries.stream().map(CspLoaderEntry::getId).collect(Collectors.toList()));
             allEntries.addAll(entries);
         }
@@ -137,44 +163,159 @@ public class CspLoader {
             }
         }
 
-        final JSONObject mergedConfig = new JSONObject();
-        for (CspLoaderEntry entry : activeEntries) {
-            log.debug("    Merging [{}]: {}", entry.getId(), entry.getConfiguration());
-            mergeJson(mergedConfig, entry.getConfiguration());
-        }
+        final List<CspLoaderEntry> mergeEntries = new ArrayList<>(activeEntries);
 
         final boolean hasOverwrite = inlineOverwriteJson != null && !inlineOverwriteJson.trim().isEmpty();
         if (hasOverwrite) {
             final JSONObject json = new JSONObject(inlineOverwriteJson);
             log.info("    ├── Inline overwrite JSON with {} keys", json.keySet().size());
-            mergeJson(mergedConfig, json);
+            mergeEntries.add(CspLoaderEntry.of(json, "inline overwrite JSON"));
+        }
+
+        return this.migrateMergeAndParse(mergeEntries);
+    }
+
+    /**
+     * Constructs a policy from configurations of any version, in the same way as policy files are loaded.<br>
+     * Each entry is migrated to the latest version according to the settings of this loader, then all are merged in the given order, later ones overwriting earlier ones, and the result is parsed and validated.
+     * The entries are used as given, their <code>id</code>, <code>activeByDefault</code> and <code>extendsEntries</code> are not evaluated.
+     *
+     * @param entries the entries in merge order
+     * @return the parsed policy
+     */
+    public CentralSecurityPolicyConfiguration loadConfiguration(CspLoaderEntry... entries) {
+        return this.loadConfiguration(Arrays.asList(entries));
+    }
+
+    /**
+     * See {@link #loadConfiguration(CspLoaderEntry...)}.
+     *
+     * @param entries the entries in merge order
+     * @return the parsed policy
+     */
+    public CentralSecurityPolicyConfiguration loadConfiguration(List<CspLoaderEntry> entries) {
+        try {
+            return this.migrateMergeAndParse(entries);
+        } catch (Exception e) {
+            log.error("└── Failed to load Security Policy from {}", entries.stream().map(CspLoaderEntry::getOriginDescription).collect(Collectors.toList()));
+            throw new RuntimeException("Central security policy loader failed to create Central security policy instance from configurations.", e);
+        }
+    }
+
+    private CentralSecurityPolicyConfiguration migrateMergeAndParse(List<CspLoaderEntry> entries) throws IOException {
+        final JSONObject mergedConfig = new JSONObject();
+        for (CspLoaderEntry entry : entries) {
+            final JSONObject migrated = this.migrateConfiguration(entry.getOriginDescription(), entry.getConfiguration(), entry.getDeclaredVersion());
+            log.debug("    Merging {}: {}", entry.getOriginDescription(), migrated);
+            mergeJson(mergedConfig, migrated);
         }
 
         log.debug("    ├── {}", mergedConfig);
-        final int mergedConfigurations = activeEntries.size() + (hasOverwrite ? 1 : 0);
-        log.info("    └── Merged {} configuration{}", mergedConfigurations, mergedConfigurations == 1 ? "" : "s");
+        if (entries.size() > 1) {
+            log.info("    └── Merged {} configurations", entries.size());
+        }
 
-        return CentralSecurityPolicyConfiguration.fromJson(mergedConfig, "Central security policy failed to parse effective security policy configuration");
+        final String origin = entries.size() == 1 ? entries.get(0).getOriginDescription() : "merged from " + entries.size() + " configurations";
+        return CentralSecurityPolicyConfiguration.fromJson(mergedConfig, origin);
     }
 
-    private void mergeJson(JSONObject target, JSONObject source) {
+    private static void mergeJson(JSONObject target, JSONObject source) {
+        mergeJson(target, source, "");
+    }
+
+    private static void mergeJson(JSONObject target, JSONObject source, String parentPath) {
         for (String key : source.keySet()) {
-            target.put(key, source.get(key));
+            final String path = parentPath.isEmpty() ? key : parentPath + "." + key;
+            final Object sourceValue = source.get(key);
+
+            if (JSONObject.NULL.equals(sourceValue)) {
+                // null is a merge instruction to make the field fall back to its default
+                target.remove(key);
+            } else if (sourceValue instanceof JSONObject sourceObject && !ATOMIC_MERGE_PATHS.contains(path)) {
+                // merged into a fresh object if absent, so that nested values are applied according to the merge rules individually
+                if (!(target.opt(key) instanceof JSONObject)) {
+                    target.put(key, new JSONObject());
+                }
+                mergeJson(target.getJSONObject(key), sourceObject, path);
+            } else {
+                // anything else replaces the current value
+                target.put(key, sourceValue);
+            }
         }
     }
 
-    @Data
-    private static class CspLoaderEntry {
+    private JSONObject migrateConfiguration(String origin, JSONObject configuration, String declaredVersion) {
+        if (failOnMissingVersion && StringUtils.isEmpty(declaredVersion) && StringUtils.isEmpty(configuration.optString("version", null))) {
+            throw new IllegalStateException("'failOnMissingVersion' is active and security policy configuration " + origin + " does not specify a version, neither itself nor through its wrapper. Latest version is [" + CentralSecurityPolicyConfiguration.LATEST_VERSION + "]");
+        }
+
+        final CspMigration.Result result = CspMigration.migrate(configuration, declaredVersion);
+
+        if (!CentralSecurityPolicyConfiguration.LATEST_VERSION.equals(result.getSourceVersion())) {
+            log.warn("Security policy configuration {} in version [{}] was migrated to latest version [{}]", origin, result.getSourceVersion(), CentralSecurityPolicyConfiguration.LATEST_VERSION);
+        }
+
+        if (result.hasIncompatibilities()) {
+            if (failOnVersionIncompatibility) {
+                throw new IllegalStateException("'failOnVersionIncompatibility' is active and security policy configuration " + origin + " could not be fully migrated from version [" + result.getSourceVersion() + "]:\n- " + String.join("\n- ", result.getIncompatibilities()));
+            }
+
+            log.warn("Security policy configuration {} could not be fully migrated:", origin);
+            result.getIncompatibilities().forEach(incompatibility -> log.warn("- {}", incompatibility));
+        }
+
+        return result.getConfiguration();
+    }
+
+    /**
+     * A single security policy configuration in some version, together with what is known about where it comes from.<br>
+     * Entries read from policy files additionally carry the information needed to resolve which entries are active.
+     * Use {@link #of(JSONObject, String)} to construct an entry that does not come from a policy file.
+     */
+    @Getter
+    @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
+    public static class CspLoaderEntry {
+        /**
+         * The policy file that declares the entry, or <code>null</code> if the entry does not come from a policy file.
+         */
         private final File originFile;
+        /**
+         * A readable description of where the configuration comes from, used in log and error messages.
+         * May differ from {@link #originFile} if the configuration was read from a nested file.
+         */
+        private String originDescription;
+
         private String id;
         private boolean activeByDefault = false;
         private final Set<String> extendsEntries = new HashSet<>();
+
         private JSONObject configuration;
+
+        /**
+         * The version declared around the configuration, such as by the wrapper in a policy file, or <code>null</code>.
+         */
+        private String declaredVersion;
+
+        /**
+         * Constructs an active entry that does not come from a policy file and declares no version.
+         *
+         * @param configuration     the configuration in the structure of its version
+         * @param originDescription a readable description of where the configuration comes from, also used as the id
+         * @return the entry
+         */
+        public static CspLoaderEntry of(JSONObject configuration, String originDescription) {
+            final CspLoaderEntry entry = new CspLoaderEntry(null);
+            entry.id = originDescription;
+            entry.activeByDefault = true;
+            entry.configuration = configuration;
+            entry.originDescription = originDescription;
+            return entry;
+        }
 
         private static final Set<String> ALLOWED_WRAPPER_KEYS = new HashSet<>(Arrays.asList("id", "name", "description", "version", "configurations"));
         private static final Set<String> ALLOWED_CONFIGURATION_KEYS = new HashSet<>(Arrays.asList("id", "extends", "activeByDefault", "configuration"));
 
-        public static List<CspLoaderEntry> fromFile(CspLoader loader, File file) throws IOException {
+        public static List<CspLoaderEntry> fromFile(File file) throws IOException {
             if (file == null || !file.exists() || !file.isFile()) {
                 throw new FileNotFoundException("CSP file must exist but was not found: file://" + canonicalOrAbsolute(file));
             }
@@ -186,10 +327,10 @@ public class CspLoader {
             final String content = StringUtils.strip(FileUtils.readFileToString(file, StandardCharsets.UTF_8));
 
             if (content.startsWith("[")) {
-                entries.addAll(fromJsonArray(loader, file, new JSONArray(content)));
+                entries.addAll(fromJsonArray(file, new JSONArray(content), null));
 
             } else if (content.startsWith("{")) {
-                entries.addAll(fromJsonObject(loader, file, new JSONObject(content)));
+                entries.addAll(fromJsonObject(file, new JSONObject(content)));
 
             } else {
                 throw new IllegalArgumentException("CSP file content must be a JSON Object or JSON Array: file://" + file.getAbsoluteFile() +
@@ -199,11 +340,11 @@ public class CspLoader {
             return entries;
         }
 
-        private static List<CspLoaderEntry> fromJsonObject(CspLoader loader, File file, JSONObject json) {
+        private static List<CspLoaderEntry> fromJsonObject(File file, JSONObject json) {
             final List<CspLoaderEntry> entries = new ArrayList<>();
 
             final String defaultEntryId = file.getName() + "-" + Integer.toHexString(file.getAbsolutePath().hashCode());
-            final boolean looksLikeWrapper = json.has("configurations") || json.has("version") || (json.has("id") && json.has("name"));
+            final boolean looksLikeWrapper = json.has("configurations");
 
             if (looksLikeWrapper) {
                 final String policyId = json.optString("id", defaultEntryId);
@@ -220,28 +361,19 @@ public class CspLoader {
                     }
                 }
 
-                // version validation
-                final String version = json.optString("version");
-                if (StringUtils.isEmpty(version) && loader.failOnMissingVersion) {
-                    throw new IllegalStateException("'failOnMissingVersion' is active and policy file did not contain a version field. Latest version is [" + CentralSecurityPolicyConfiguration.LATEST_VERSION + "] in file://" + canonicalOrAbsolute(file));
-                } else if (StringUtils.isNotEmpty(version) && !CentralSecurityPolicyConfiguration.LATEST_VERSION.equals(version) && loader.failOnVersionIncompatibility) {
-                    throw new IllegalStateException("'failOnVersionIncompatibility' is active and policy file version [" + version + "] does not match latest version [" + CentralSecurityPolicyConfiguration.LATEST_VERSION + "] in file://" + canonicalOrAbsolute(file));
-                }
-
-                if (!json.has("configurations")) {
-                    throw new IllegalStateException("Policy file detected as Wrapper (contains metadata/version) but missing 'configurations' array: " + canonicalOrAbsolute(file));
-                }
+                final String version = json.optString("version", null);
 
                 final JSONArray jsonArray = json.optJSONArray("configurations");
                 if (jsonArray == null) {
                     throw new IllegalStateException("Key 'configurations' is in an invalid format, expected JSON Array in file://" + canonicalOrAbsolute(file));
                 }
-                entries.addAll(fromJsonArray(loader, file, jsonArray));
+                entries.addAll(fromJsonArray(file, jsonArray, version));
 
             } else {
                 final CspLoaderEntry entry = new CspLoaderEntry(file);
                 entry.id = defaultEntryId;
                 entry.configuration = json;
+                entry.originDescription = "file://" + canonicalOrAbsolute(file);
                 entry.activeByDefault = true;
                 entries.add(entry);
             }
@@ -249,7 +381,7 @@ public class CspLoader {
             return entries;
         }
 
-        private static List<CspLoaderEntry> fromJsonArray(CspLoader loader, File file, JSONArray jsonArray) {
+        private static List<CspLoaderEntry> fromJsonArray(File file, JSONArray jsonArray, String declaredVersion) {
             final List<CspLoaderEntry> entries = new ArrayList<>();
 
             for (int i = 0; i < jsonArray.length(); i++) {
@@ -277,10 +409,9 @@ public class CspLoader {
 
                 if (jsonEntry.has("extends")) {
                     final Object extendsObj = jsonEntry.get("extends");
-                    if (!(extendsObj instanceof JSONArray)) {
+                    if (!(extendsObj instanceof JSONArray extendsArray)) {
                         throw new IllegalStateException("'extends' must be a JSON array in configuration entry [" + entry.id + "] in file://" + canonicalOrAbsolute(file));
                     }
-                    final JSONArray extendsArray = (JSONArray) extendsObj;
                     for (int j = 0; j < extendsArray.length(); j++) {
                         final Object val = extendsArray.get(j);
                         if (!(val instanceof String)) {
@@ -301,15 +432,20 @@ public class CspLoader {
                 final Object config = jsonEntry.get("configuration");
                 if (config instanceof String) {
                     final File nestedFile = new File(file.getParentFile(), (String) config);
+                    final JSONObject nestedConfiguration;
                     try {
-                        entry.configuration = new JSONObject(FileUtils.readFileToString(nestedFile, StandardCharsets.UTF_8));
+                        nestedConfiguration = new JSONObject(FileUtils.readFileToString(nestedFile, StandardCharsets.UTF_8));
                     } catch (IOException e) {
                         throw new IllegalStateException("Failed to load sub-configuration from://" + canonicalOrAbsolute(nestedFile), e);
                     } catch (JSONException e) {
                         throw new IllegalStateException("Invalid JSON in sub-configuration file://" + canonicalOrAbsolute(nestedFile), e);
                     }
+                    entry.configuration = nestedConfiguration;
+                    entry.originDescription = "[" + entry.id + "] in file://" + canonicalOrAbsolute(nestedFile);
                 } else if (config instanceof JSONObject) {
                     entry.configuration = (JSONObject) config;
+                    entry.declaredVersion = declaredVersion;
+                    entry.originDescription = "[" + entry.id + "] in file://" + canonicalOrAbsolute(file);
                 } else {
                     throw new IllegalStateException("'configuration' must be a string path or JSON object in configuration entry [" + entry.id + "] in file://" + canonicalOrAbsolute(file));
                 }

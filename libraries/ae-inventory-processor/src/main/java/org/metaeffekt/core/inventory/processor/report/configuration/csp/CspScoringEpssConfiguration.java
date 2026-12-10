@@ -50,6 +50,12 @@ public class CspScoringEpssConfiguration extends ProcessConfiguration {
     protected void collectMisconfigurations(List<ProcessMisconfiguration> misconfigurations) {
         if (this.severityRanges == null) {
             misconfigurations.add(new ProcessMisconfiguration("scoring.epss.severityRanges", "Must not be null"));
+        } else {
+            try {
+                this.getSeverityRanges();
+            } catch (IllegalArgumentException e) {
+                misconfigurations.add(new ProcessMisconfiguration("scoring.epss.severityRanges", "Invalid severity ranges syntax: " + this.severityRanges));
+            }
         }
     }
 }
