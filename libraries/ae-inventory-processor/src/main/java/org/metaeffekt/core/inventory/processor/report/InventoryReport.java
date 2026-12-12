@@ -741,7 +741,7 @@ public class InventoryReport {
         final StringWriter sw = new StringWriter();
         final VelocityContext context = new VelocityContext();
         final ReportUtils reportUtils = new ReportUtils();
-        reportUtils.setLang(configParams.getReportLanguage());
+        reportUtils.setLang(configParams.getLanguage());
         reportUtils.setContext(context);
 
         // regarding the report we only use the filtered inventory for the time being
@@ -1053,7 +1053,7 @@ public class InventoryReport {
         log.debug("- Template settings:");
         log.debug(" - [inventoryBomReportEnabled: {}] [inventoryDiffReportEnabled: {}] [inventoryPomEnabled: {}] [inventoryVulnerabilityReportEnabled: {}]", configParams.isInventoryBomReportEnabled(), configParams.isInventoryDiffReportEnabled(), configParams.isInventoryPomEnabled(), configParams.isInventoryVulnerabilityReportEnabled());
         log.debug("   [inventoryVulnerabilityReportSummaryEnabled: {}] [inventoryVulnerabilityStatisticsReportEnabled: {}]", configParams.isInventoryVulnerabilityReportSummaryEnabled(), configParams.isInventoryVulnerabilityStatisticsReportEnabled());
-        logConfigurationLogToString("templateLanguageSelector", configParams.getReportLanguage());
+        logConfigurationLogToString("templateLanguageSelector", configParams.getLanguage());
 
         log.debug("- Addon data:");
         if (addOnArtifacts == null) {

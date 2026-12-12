@@ -150,7 +150,7 @@ public abstract class ProcessConfiguration {
 
     /* CACHING */
 
-    protected <S, T> T accessCachedProperty(String propertyId, S external, Function<S, T> supplier) {
+    public <S, T> T accessCachedProperty(String propertyId, S external, Function<S, T> supplier) {
         if (cachedProperties.containsKey(propertyId) && Objects.equals(cachedProperties.get(propertyId).getLeft(), external)) {
             return (T) cachedProperties.get(propertyId).getRight();
         }

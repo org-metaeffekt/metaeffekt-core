@@ -106,6 +106,9 @@ public class DocumentDescriptor {
             throw new IllegalStateException("The target report directory must be a directory.");
         }
 
+        // ensure part-scoped parameters are not configured at document level
+        PartPresetRegistry.validateDocumentLevelParams(params);
+
         // Validation for unique InventoryContexts within the same DocumentPartType
         Map<DocumentPartType, Set<String>> typeToInventoryContextIds = new HashMap<>();
 
@@ -113,8 +116,8 @@ public class DocumentDescriptor {
             part.validate();
 
             DocumentPartType type = part.getDocumentPartType();
-            if (type == DocumentPartType.CUSTOM_CONTENT && part.getFiles() != null) {
-                for (String filePath : part.getFiles()) {
+            if (type == DocumentPartType.CUSTOM_CONTENT) {
+                for (String filePath : part.getCustomContentFiles()) {
                     String resolvedPath = DocumentDescriptorReportGenerator.resolveAgainstBasePath(filePath, basePath);
                     File resolvedFile = resolvedPath != null ? new File(resolvedPath) : null;
                     if (resolvedFile == null || !resolvedFile.exists() || !resolvedFile.isFile()) {
