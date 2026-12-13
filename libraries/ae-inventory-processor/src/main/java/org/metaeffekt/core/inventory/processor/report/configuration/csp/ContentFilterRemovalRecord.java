@@ -30,6 +30,7 @@ import org.metaeffekt.core.inventory.processor.report.configuration.CspLoader;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -110,6 +111,14 @@ public class ContentFilterRemovalRecord {
         return json;
     }
 
+    public static JSONArray toJsonArray(Collection<ContentFilterRemovalRecord> records) {
+        final JSONArray recordsJson = new JSONArray();
+        for (ContentFilterRemovalRecord removalRecord : records) {
+            recordsJson.put(removalRecord.toJson());
+        }
+        return recordsJson;
+    }
+
     public static ContentFilterRemovalRecord fromJson(JSONObject json) {
         final ContentFilterRemovalRecord removalRecord = new ContentFilterRemovalRecord()
                 .setTimestamp(json.optLong("timestamp", 0))
@@ -145,9 +154,17 @@ public class ContentFilterRemovalRecord {
     }
 
     public static void appendToInventoryInfo(InventoryInfo inventoryInfo, ContentFilterRemovalRecord removalRecord) {
-        final JSONArray recordsJson = readRecordsJsonFromInventoryInfo(inventoryInfo);
-        recordsJson.put(removalRecord.toJson());
-        inventoryInfo.set(INVENTORY_INFO_KEY_CONTENT_FILTER_REMOVALS, recordsJson.toString());
+        final List<ContentFilterRemovalRecord> removalRecords = readFromInventoryInfo(inventoryInfo);
+        removalRecords.add(removalRecord);
+        writeToInventoryInfo(inventoryInfo, removalRecords);
+    }
+
+    public static void writeToInventoryInfo(InventoryInfo inventoryInfo, List<ContentFilterRemovalRecord> removalRecords) {
+        if (removalRecords.isEmpty()) {
+            inventoryInfo.set(INVENTORY_INFO_KEY_CONTENT_FILTER_REMOVALS, null);
+            return;
+        }
+        inventoryInfo.set(INVENTORY_INFO_KEY_CONTENT_FILTER_REMOVALS, toJsonArray(removalRecords).toString());
     }
 
     public static List<ContentFilterRemovalRecord> readFromInventoryInfo(InventoryInfo inventoryInfo) {
