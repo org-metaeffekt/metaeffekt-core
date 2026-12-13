@@ -423,7 +423,6 @@ public class DocumentDescriptorReportGenerator {
 
         switch (documentPart.getDocumentPartType()) {
             case ANNEX:
-                builder.filterVulnerabilitiesNotCoveredByArtifacts(Boolean.parseBoolean(mergedParams.getOrDefault("vulnerabilitiesNotCoveredByArtifacts", "false")));
                 builder.inventoryBomReportEnabled(true);
                 break;
 
@@ -436,12 +435,10 @@ public class DocumentDescriptorReportGenerator {
                 break;
 
             case VULNERABILITY_REPORT:
-                builder.filterVulnerabilitiesNotCoveredByArtifacts(Boolean.parseBoolean(mergedParams.getOrDefault("vulnerabilitiesNotCoveredByArtifacts", "false")));
                 builder.inventoryVulnerabilityReportEnabled(true);
                 break;
 
             case EXPLOITABILITY_REPORT:
-                builder.filterVulnerabilitiesNotCoveredByArtifacts(Boolean.parseBoolean(mergedParams.getOrDefault("vulnerabilitiesNotCoveredByArtifacts", "false")));
                 builder.inventoryExploitabilityReportEnabled(true);
                 break;
 

@@ -165,9 +165,6 @@ public abstract class AbstractInventoryReportCreationMojo extends AbstractProjec
     private CspLoader securityPolicy = new CspLoader();
 
     @Parameter(defaultValue = "false")
-    private boolean filterVulnerabilitiesNotCoveredByArtifacts;
-
-    @Parameter(defaultValue = "false")
     private boolean filterAdvisorySummary;
 
     @Parameter(defaultValue = "false")
@@ -201,7 +198,6 @@ public abstract class AbstractInventoryReportCreationMojo extends AbstractProjec
                 .hidePriorityInformation(hidePriorityScoreInformation)
                 .reportLanguage(templateLanguageSelector)
                 .includeInofficialOsiStatus(includeInofficialOsiStatus)
-                .filterVulnerabilitiesNotCoveredByArtifacts(filterVulnerabilitiesNotCoveredByArtifacts)
                 .filterAdvisorySummary(filterAdvisorySummary)
                 .failOnDevelopment(failOnDevelopment)
                 .failOnDevelopment(failOnDevelopment)

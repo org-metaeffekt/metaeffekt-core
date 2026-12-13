@@ -41,6 +41,11 @@ public class FilterCriterion<T> {
         this.entries = List.of();
     }
 
+    @SafeVarargs
+    public static <T> FilterCriterion<T> of(Entry<T>... entries) {
+        return new FilterCriterion<>(List.of(entries));
+    }
+
     public boolean isActive() {
         return !entries.isEmpty();
     }

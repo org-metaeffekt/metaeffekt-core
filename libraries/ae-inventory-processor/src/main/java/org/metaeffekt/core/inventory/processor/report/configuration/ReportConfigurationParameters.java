@@ -57,15 +57,6 @@ public class ReportConfigurationParameters {
     private final boolean includeInofficialOsiStatus = false;
 
     /**
-     * Some report use cases do not require/desire the vulnerabilities in the inventory to be filtered. Adversely to
-     * previous handling (all inventories were filtered) the default is here <code>false</code>. The relevance of the
-     * vulnerability is determined by the use case of the inventory and not structural. Also, some inventories may not
-     * detail the artifacts-level information and only provide assets and asset-level assessment information.
-     */
-    @Builder.Default
-    private boolean filterVulnerabilitiesNotCoveredByArtifacts = false;
-
-    /**
      * Whether to hide the periodic status "unclassified" in the vulnerability report. If set to <code>true</code>, the
      * section will simply not be generated.<br>
      * Defaults to <code>false</code>.

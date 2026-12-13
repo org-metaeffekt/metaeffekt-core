@@ -532,12 +532,6 @@ public class InventoryReport {
         log.debug("Project inventory constructed: {}", projectInventory.getInventorySizePrintString());
         this.checkReportInventory(projectInventory);
 
-        // filter the vulnerability metadata to only cover the items remaining in the inventory
-        if (configParams.isFilterVulnerabilitiesNotCoveredByArtifacts()) {
-            projectInventory.filterVulnerabilityMetaData();
-            log.debug("Project inventory after filtering using [filterVulnerabilitiesNotCoveredByArtifacts]: {}", projectInventory.getInventorySizePrintString());
-        }
-
         // FIXME: we need to unify this; filtering is more or less obsolete
         final Inventory filteredInventory = projectInventory.getFilteredInventory();
 
@@ -1047,7 +1041,6 @@ public class InventoryReport {
 
         log.debug("- Data display settings:");
         logConfigurationLogToString("artifactFilter", artifactFilter);
-        logConfigurationLogToString("filterVulnerabilitiesNotCoveredByArtifacts", configParams.isFilterVulnerabilitiesNotCoveredByArtifacts());
         logConfigurationLogToString("filterAdvisorySummary", configParams.isFilterAdvisorySummary());
 
         log.debug("- Template settings:");
