@@ -53,8 +53,8 @@ public class DocumentDescriptor {
     private String identifier;
 
     /**
-     * Representation of each document type that we can report on, depending on the set documentType, different
-     * pre-requisites are checked.
+     * Optional document type retained for backwards compatibility. Report generation behavior is driven by the
+     * configured {@link #documentParts} rather than {@code documentType}.
      */
     private DocumentType documentType;
 
@@ -92,10 +92,6 @@ public class DocumentDescriptor {
         // check if parts are set
         if (documentParts == null) {
             throw new IllegalStateException("The parts of a document must be specified.");
-        }
-        // check if document type is set
-        if (documentType == null) {
-            throw new IllegalStateException("The document type must be specified.");
         }
         // check if the targetReportDir is set
         if (targetDocumentDir == null) {

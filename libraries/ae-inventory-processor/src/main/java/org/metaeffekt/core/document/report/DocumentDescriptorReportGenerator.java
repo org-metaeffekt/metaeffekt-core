@@ -23,7 +23,6 @@ import org.apache.velocity.app.VelocityEngine;
 import org.apache.velocity.runtime.resource.loader.ClasspathResourceLoader;
 import org.metaeffekt.core.document.model.DocumentDescriptor;
 import org.metaeffekt.core.document.model.DocumentPart;
-import org.metaeffekt.core.document.model.DocumentType;
 import org.metaeffekt.core.document.model.PartPreset;
 import org.metaeffekt.core.document.model.PartPresetRegistry;
 import org.metaeffekt.core.inventory.processor.InventorySeparator;
@@ -453,11 +452,10 @@ public class DocumentDescriptorReportGenerator {
     }
 
     private static void generateLabelSvgs(DocumentDescriptor documentDescriptor) throws IOException {
-        final DocumentType documentType = documentDescriptor.getDocumentType();
-        if (documentType != DocumentType.VULNERABILITY_REPORT &&
-                documentType != DocumentType.EXPLOITABILITY_REPORT &&
-                documentType != DocumentType.PERIODIC_VULNERABILITY_REPORT &&
-                documentType != DocumentType.VULNERABILITY_SUMMARY_REPORT) {
+        boolean requiresLabels = documentDescriptor.getDocumentParts() != null &&
+                documentDescriptor.getDocumentParts().stream()
+                        .anyMatch(part -> DocumentPartHandlerRegistry.getHandler(part.getDocumentPartType()).requiresAssessmentLabelSvgs());
+        if (!requiresLabels) {
             return;
         }
 

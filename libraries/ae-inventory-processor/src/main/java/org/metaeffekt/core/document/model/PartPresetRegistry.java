@@ -84,6 +84,9 @@ public final class PartPresetRegistry {
     public static final String VULNERABILITY_HEADER_TITLE = "vulnerability-header.title";
     public static final String VULNERABILITY_HEADER_BODY = "vulnerability-header.body";
 
+    // NOTICE parameter keys
+    public static final String NOTICE_PRIORITIZATION_ENABLED = "document.notice.prioritization.enabled";
+
     // CUSTOM_CONTENT part-scoped parameter keys
     public static final String CUSTOM_CONTENT_FILES = "files";
 
@@ -110,6 +113,7 @@ public final class PartPresetRegistry {
                 "default", true,
                 true, true, true, true, true
         ));
+        baseDefaults.put(DocumentPartType.NOTICE_1_0_0, noticeParams(true));
         BASE_DEFAULTS = Collections.unmodifiableMap(baseDefaults);
 
         Map<DocumentPartType, Map<String, PartPreset>> presets = new EnumMap<>(DocumentPartType.class);
@@ -238,6 +242,13 @@ public final class PartPresetRegistry {
         ));
         presets.put(DocumentPartType.VULNERABILITY_SUMMARY_REPORT_1_0_0, Collections.unmodifiableMap(vulnerabilitySummaryReportPresets));
 
+        Map<String, PartPreset> noticePresets = new LinkedHashMap<>();
+        registerPreset(noticePresets, PRESET_VULNERABILITY, noticeParams(true));
+        registerPreset(noticePresets, PRESET_EXPLOITABILITY, noticeParams(true));
+        registerPreset(noticePresets, PRESET_SUMMARY, noticeParams(false));
+        registerPreset(noticePresets, PRESET_PERIODIC, noticeParams(true));
+        presets.put(DocumentPartType.NOTICE_1_0_0, Collections.unmodifiableMap(noticePresets));
+
         PRESETS = Collections.unmodifiableMap(presets);
 
         Map<DocumentPartType, Set<String>> partScopedKeys = new EnumMap<>(DocumentPartType.class);
@@ -296,6 +307,10 @@ public final class PartPresetRegistry {
         Set<String> customContentKeys = new LinkedHashSet<>();
         customContentKeys.add(CUSTOM_CONTENT_FILES);
         partScopedKeys.put(DocumentPartType.CUSTOM_CONTENT_1_0_0, Collections.unmodifiableSet(customContentKeys));
+
+        Set<String> noticeKeys = new LinkedHashSet<>();
+        noticeKeys.add(NOTICE_PRIORITIZATION_ENABLED);
+        partScopedKeys.put(DocumentPartType.NOTICE_1_0_0, Collections.unmodifiableSet(noticeKeys));
 
         PART_SCOPED_PARAM_KEYS = Collections.unmodifiableMap(partScopedKeys);
 
@@ -397,6 +412,10 @@ public final class PartPresetRegistry {
         params.put(PURPOSE_QUERY_PERIOD_ENABLED, String.valueOf(queryPeriodEnabled));
         params.put(PURPOSE_EXTERNAL_DATA_ENABLED, String.valueOf(externalDataEnabled));
         return Collections.unmodifiableMap(params);
+    }
+
+    private static Map<String, String> noticeParams(boolean prioritizationEnabled) {
+        return Collections.singletonMap(NOTICE_PRIORITIZATION_ENABLED, String.valueOf(prioritizationEnabled));
     }
 
     private static Map<String, String> vulnerabilityStatisticsParams(

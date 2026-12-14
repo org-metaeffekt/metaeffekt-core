@@ -718,4 +718,53 @@ public class PartPresetTest {
         IllegalStateException exDocReportLang = assertThrows(IllegalStateException.class, docWithReportLanguage::validate);
         assertTrue(exDocReportLang.getMessage().contains("reportLanguage"));
     }
+
+    @Test
+    public void testNoticeDefaultsPresetsOverridesAndScoping() {
+        DocumentDescriptor descriptor = createDescriptor(null, new HashMap<>());
+
+        // Base default (no preset): prioritization enabled = true regardless of documentType
+        DocumentPart noticeDefault = new DocumentPart("notice-default", createInventoryContexts(), DocumentPartType.NOTICE_1_0_0, Collections.emptyMap());
+        noticeDefault.validate();
+        Map<String, String> defaultResolved = DocumentDescriptorReportGenerator.resolveEffectiveParams(noticeDefault, descriptor);
+        assertEquals("true", defaultResolved.get(PartPresetRegistry.NOTICE_PRIORITIZATION_ENABLED));
+
+        // Presets decoupled from documentType
+        for (String enabledPreset : Arrays.asList(
+                PartPresetRegistry.PRESET_VULNERABILITY,
+                PartPresetRegistry.PRESET_EXPLOITABILITY,
+                PartPresetRegistry.PRESET_PERIODIC)) {
+            DocumentPart noticePart = new DocumentPart("notice-" + enabledPreset, createInventoryContexts(), DocumentPartType.NOTICE_1_0_0, Collections.emptyMap(), null, enabledPreset);
+            noticePart.validate();
+            Map<String, String> resolved = DocumentDescriptorReportGenerator.resolveEffectiveParams(noticePart, descriptor);
+            assertEquals("true", resolved.get(PartPresetRegistry.NOTICE_PRIORITIZATION_ENABLED));
+        }
+
+        DocumentPart noticeSummary = new DocumentPart("notice-summary", createInventoryContexts(), DocumentPartType.NOTICE_1_0_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_SUMMARY);
+        noticeSummary.validate();
+        Map<String, String> summaryResolved = DocumentDescriptorReportGenerator.resolveEffectiveParams(noticeSummary, descriptor);
+        assertEquals("false", summaryResolved.get(PartPresetRegistry.NOTICE_PRIORITIZATION_ENABLED));
+
+        // Granular part-level override on preset
+        DocumentPart noticeOverride = new DocumentPart("notice-override", createInventoryContexts(), DocumentPartType.NOTICE_1_0_0,
+                Collections.singletonMap(PartPresetRegistry.NOTICE_PRIORITIZATION_ENABLED, "true"), null, PartPresetRegistry.PRESET_SUMMARY);
+        noticeOverride.validate();
+        Map<String, String> overrideResolved = DocumentDescriptorReportGenerator.resolveEffectiveParams(noticeOverride, descriptor);
+        assertEquals("true", overrideResolved.get(PartPresetRegistry.NOTICE_PRIORITIZATION_ENABLED));
+
+        // Invalid preset rejected
+        DocumentPart noticeBadPreset = new DocumentPart("notice-bad", createInventoryContexts(), DocumentPartType.NOTICE_1_0_0, Collections.emptyMap(), null, "unknown");
+        assertThrows(IllegalStateException.class, noticeBadPreset::validate);
+
+        // Part-scoped parameter rejected at document level and on non-NOTICE parts
+        DocumentDescriptor docWithNoticeParam = createDescriptor(null,
+                Collections.singletonMap(PartPresetRegistry.NOTICE_PRIORITIZATION_ENABLED, "false"), noticeDefault);
+        IllegalStateException exDoc = assertThrows(IllegalStateException.class, docWithNoticeParam::validate);
+        assertTrue(exDoc.getMessage().contains(PartPresetRegistry.NOTICE_PRIORITIZATION_ENABLED));
+
+        DocumentPart annexWithNoticeParam = new DocumentPart("annex-notice", createInventoryContexts(), DocumentPartType.ANNEX_1_0_0,
+                Collections.singletonMap(PartPresetRegistry.NOTICE_PRIORITIZATION_ENABLED, "false"));
+        IllegalStateException exWrongPart = assertThrows(IllegalStateException.class, annexWithNoticeParam::validate);
+        assertTrue(exWrongPart.getMessage().contains(PartPresetRegistry.NOTICE_PRIORITIZATION_ENABLED));
+    }
 }

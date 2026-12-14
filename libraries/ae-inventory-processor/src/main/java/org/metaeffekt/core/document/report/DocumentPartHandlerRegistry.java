@@ -18,7 +18,6 @@ package org.metaeffekt.core.document.report;
 import org.metaeffekt.core.document.model.DocumentDescriptor;
 import org.metaeffekt.core.document.model.DocumentPart;
 import org.metaeffekt.core.document.model.DocumentPartType;
-import org.metaeffekt.core.document.model.DocumentType;
 import org.metaeffekt.core.document.model.PartPresetRegistry;
 import org.metaeffekt.core.inventory.processor.report.configuration.ReportConfigurationParameters;
 import org.metaeffekt.core.util.FileUtils;
@@ -160,6 +159,11 @@ public final class DocumentPartHandlerRegistry {
         public String getDefaultBookMapTemplateGroup() {
             return DocumentDescriptorReport.TEMPLATE_GROUP_VULNERABILITY_REPORT_BOOKMAP;
         }
+
+        @Override
+        public boolean requiresAssessmentLabelSvgs() {
+            return true;
+        }
     }
 
     public static class ExploitabilityReportV1Handler implements DocumentPartHandler {
@@ -178,6 +182,11 @@ public final class DocumentPartHandlerRegistry {
         public String getDefaultBookMapTemplateGroup() {
             return DocumentDescriptorReport.TEMPLATE_GROUP_EXPLOITABILITY_REPORT_BOOKMAP;
         }
+
+        @Override
+        public boolean requiresAssessmentLabelSvgs() {
+            return true;
+        }
     }
 
     public static class VulnerabilityStatisticsReportV1Handler implements DocumentPartHandler {
@@ -191,6 +200,11 @@ public final class DocumentPartHandlerRegistry {
         public String getDefaultBookMapTemplateGroup() {
             return DocumentDescriptorReport.TEMPLATE_GROUP_VULNERABILITY_STATISTICS_REPORT_BOOKMAP;
         }
+
+        @Override
+        public boolean requiresAssessmentLabelSvgs() {
+            return true;
+        }
     }
 
     public static class ExploitabilityStatisticsReportV1Handler implements DocumentPartHandler {
@@ -203,6 +217,11 @@ public final class DocumentPartHandlerRegistry {
         @Override
         public String getDefaultBookMapTemplateGroup() {
             return DocumentDescriptorReport.TEMPLATE_GROUP_EXPLOITABILITY_STATISTICS_REPORT_BOOKMAP;
+        }
+
+        @Override
+        public boolean requiresAssessmentLabelSvgs() {
+            return true;
         }
     }
 
@@ -230,6 +249,11 @@ public final class DocumentPartHandlerRegistry {
         public String getDefaultBookMapTemplateGroup() {
             return DocumentDescriptorReport.TEMPLATE_GROUP_VULNERABILITY_SUMMARY_REPORT_BOOKMAP;
         }
+
+        @Override
+        public boolean requiresAssessmentLabelSvgs() {
+            return true;
+        }
     }
 
     public static class ContextV1Handler implements DocumentPartHandler {
@@ -247,6 +271,11 @@ public final class DocumentPartHandlerRegistry {
         @Override
         public String getDefaultBookMapTemplateGroup() {
             return DocumentDescriptorReport.TEMPLATE_GROUP_CONTEXT_BOOKMAP;
+        }
+
+        @Override
+        public boolean requiresAssessmentLabelSvgs() {
+            return true;
         }
     }
 
@@ -268,13 +297,6 @@ public final class DocumentPartHandlerRegistry {
         public void configureReport(DocumentPart part, DocumentDescriptor descriptor, Map<String, String> mergedParams,
                                     ReportConfigurationParameters.ReportConfigurationParametersBuilder builder) {
             builder.documentNoticeEnabled(true);
-            if (descriptor.getDocumentType() == DocumentType.VULNERABILITY_REPORT ||
-                    descriptor.getDocumentType() == DocumentType.PERIODIC_VULNERABILITY_REPORT ||
-                    descriptor.getDocumentType() == DocumentType.EXPLOITABILITY_REPORT) {
-                mergedParams.putIfAbsent("document.notice.prioritization.enabled", "true");
-            } else if (descriptor.getDocumentType() == DocumentType.VULNERABILITY_SUMMARY_REPORT) {
-                mergedParams.putIfAbsent("document.notice.prioritization.enabled", "false");
-            }
         }
     }
 

@@ -194,7 +194,7 @@ public class DocumentDescriptorReportGeneratorTest {
         assertTrue(expectedFile02.exists(), "Expected file does not exist: " + expectedFile02.getAbsolutePath());
 
         File labelsDir = new File(targetReportDir, "resources/svg/labels");
-        assertTrue(labelsDir.exists(), "Labels directory should exist for VULNERABILITY_REPORT");
+        assertTrue(labelsDir.exists(), "Labels directory should exist for VULNERABILITY_STATISTICS_REPORT");
     }
 
     @Test
@@ -217,7 +217,7 @@ public class DocumentDescriptorReportGeneratorTest {
         assertTrue(expectedFile01.exists(), "Expected file does not exist: " + expectedFile01.getAbsolutePath());
 
         File labelsDir = new File(targetReportDir, "resources/svg/labels");
-        assertTrue(labelsDir.exists(), "Labels directory should exist for VULNERABILITY_REPORT");
+        assertFalse(labelsDir.exists(), "Labels directory should not exist for VULNERABILITY_SUMMARY_PART alone");
     }
 
     @Test
@@ -381,6 +381,65 @@ public class DocumentDescriptorReportGeneratorTest {
         documentDescriptor.setDocumentType(DocumentType.ANNEX);
 
         assertThrows(IllegalStateException.class, () -> documentDescriptorReportGenerator.generate(documentDescriptor));
+    }
+
+    @Test
+    public void testLabelSvgsDrivenByPartsAndOptionalDocumentType() throws IOException {
+        // 1. Document with null documentType and a vulnerability part succeeds and generates labels
+        File targetNullDocType = new File("target/test-document-descriptor-report-generator/null-doc-type-vuln");
+        DocumentDescriptor nullDocTypeDescriptor = new DocumentDescriptor();
+        nullDocTypeDescriptor.setIdentifier("null-type-vuln");
+        nullDocTypeDescriptor.setDocumentType(null);
+        nullDocTypeDescriptor.setLanguage("en");
+        nullDocTypeDescriptor.setTargetDocumentDir(targetNullDocType);
+        nullDocTypeDescriptor.setParams(documentDescriptor.getParams());
+        Map<String, String> vulnParams = new HashMap<>();
+        vulnParams.put("securityPolicyFile", "security-policy-report.json");
+        nullDocTypeDescriptor.setDocumentParts(Collections.singletonList(
+                new DocumentPart("vuln", inventoryContexts, DocumentPartType.VULNERABILITY_REPORT_1_0_0, vulnParams)));
+
+        documentDescriptorReportGenerator.generate(nullDocTypeDescriptor);
+        assertTrue(new File(targetNullDocType, "parts/vuln/map_vuln.ditamap").exists());
+        assertTrue(new File(targetNullDocType, "resources/svg/labels").exists(),
+                "Labels should be generated for VULNERABILITY_REPORT_1_0_0 even when documentType is null");
+
+        // 2. ANNEX document containing VULNERABILITY_REPORT_1_0_0 generates labels (part-driven)
+        File targetAnnexWithVuln = new File("target/test-document-descriptor-report-generator/annex-with-vuln");
+        DocumentDescriptor annexWithVuln = new DocumentDescriptor();
+        annexWithVuln.setIdentifier("annex-vuln");
+        annexWithVuln.setDocumentType(DocumentType.ANNEX);
+        annexWithVuln.setLanguage("en");
+        annexWithVuln.setTargetDocumentDir(targetAnnexWithVuln);
+        annexWithVuln.setParams(documentDescriptor.getParams());
+        annexWithVuln.setDocumentParts(Arrays.asList(
+                new DocumentPart("vuln", inventoryContexts, DocumentPartType.VULNERABILITY_REPORT_1_0_0, vulnParams),
+                new DocumentPart("annex", inventoryContexts, DocumentPartType.ANNEX_1_0_0, Collections.emptyMap())));
+
+        documentDescriptorReportGenerator.generate(annexWithVuln);
+        assertTrue(new File(targetAnnexWithVuln, "resources/svg/labels").exists(),
+                "Labels should be generated when VULNERABILITY_REPORT_1_0_0 is present even under ANNEX documentType");
+
+        // Verify handler requiresAssessmentLabelSvgs() contract directly
+        assertTrue(org.metaeffekt.core.document.report.DocumentPartHandlerRegistry.getHandler(DocumentPartType.CONTEXT_1_0_0).requiresAssessmentLabelSvgs());
+        assertTrue(org.metaeffekt.core.document.report.DocumentPartHandlerRegistry.getHandler(DocumentPartType.EXPLOITABILITY_REPORT_1_0_0).requiresAssessmentLabelSvgs());
+        assertTrue(org.metaeffekt.core.document.report.DocumentPartHandlerRegistry.getHandler(DocumentPartType.EXPLOITABILITY_STATISTICS_REPORT_1_0_0).requiresAssessmentLabelSvgs());
+        assertFalse(org.metaeffekt.core.document.report.DocumentPartHandlerRegistry.getHandler(DocumentPartType.VULNERABILITY_SUMMARY_PART_1_0_0).requiresAssessmentLabelSvgs());
+        assertFalse(org.metaeffekt.core.document.report.DocumentPartHandlerRegistry.getHandler(DocumentPartType.NOTICE_1_0_0).requiresAssessmentLabelSvgs());
+
+        // 3. VULNERABILITY_REPORT document containing only ANNEX_1_0_0 does NOT generate labels
+        File targetVulnDocOnlyAnnex = new File("target/test-document-descriptor-report-generator/vuln-doc-only-annex");
+        DocumentDescriptor vulnDocOnlyAnnex = new DocumentDescriptor();
+        vulnDocOnlyAnnex.setIdentifier("vuln-only-annex");
+        vulnDocOnlyAnnex.setDocumentType(DocumentType.VULNERABILITY_REPORT);
+        vulnDocOnlyAnnex.setLanguage("en");
+        vulnDocOnlyAnnex.setTargetDocumentDir(targetVulnDocOnlyAnnex);
+        vulnDocOnlyAnnex.setParams(documentDescriptor.getParams());
+        vulnDocOnlyAnnex.setDocumentParts(Collections.singletonList(
+                new DocumentPart("annex", inventoryContexts, DocumentPartType.ANNEX_1_0_0, Collections.emptyMap())));
+
+        documentDescriptorReportGenerator.generate(vulnDocOnlyAnnex);
+        assertFalse(new File(targetVulnDocOnlyAnnex, "resources/svg/labels").exists(),
+                "Labels should not be generated when no part requires assessment labels");
     }
 
 

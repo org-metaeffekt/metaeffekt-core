@@ -105,4 +105,12 @@ public interface DocumentPartHandler {
      */
     default void beforeDefaultBookMap(DocumentPart part, DocumentDescriptor descriptor, DocumentDescriptorReport report) throws IOException {
     }
+
+    /**
+     * Whether this part's generated templates reference assessment label SVGs
+     * under {@code resources/svg/labels/} (e.g., {@code VULNERABILITY_REPORT}, {@code CONTEXT}).
+     */
+    default boolean requiresAssessmentLabelSvgs() {
+        return false;
+    }
 }
