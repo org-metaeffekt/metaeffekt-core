@@ -84,6 +84,13 @@ public final class PartPresetRegistry {
     public static final String VULNERABILITY_HEADER_TITLE = "vulnerability-header.title";
     public static final String VULNERABILITY_HEADER_BODY = "vulnerability-header.body";
 
+    // CUSTOM_CONTENT part-scoped parameter keys
+    public static final String CUSTOM_CONTENT_FILES = "files";
+
+    // Disallowed / obsolete language parameter keys (language is only supported as the document-level field)
+    public static final String DOCUMENT_LANGUAGE = "language";
+    public static final String OBSOLETE_REPORT_LANGUAGE = "reportLanguage";
+
     private static final Map<DocumentPartType, Map<String, String>> BASE_DEFAULTS;
     private static final Map<DocumentPartType, Map<String, PartPreset>> PRESETS;
     private static final Map<DocumentPartType, Set<String>> PART_SCOPED_PARAM_KEYS;
@@ -286,6 +293,10 @@ public final class PartPresetRegistry {
         partScopedKeys.put(DocumentPartType.VULNERABILITY_REPORT, immutableHeaderKeys);
         partScopedKeys.put(DocumentPartType.EXPLOITABILITY_REPORT, immutableHeaderKeys);
 
+        Set<String> customContentKeys = new LinkedHashSet<>();
+        customContentKeys.add(CUSTOM_CONTENT_FILES);
+        partScopedKeys.put(DocumentPartType.CUSTOM_CONTENT, Collections.unmodifiableSet(customContentKeys));
+
         PART_SCOPED_PARAM_KEYS = Collections.unmodifiableMap(partScopedKeys);
 
         Map<String, Set<DocumentPartType>> reverseMap = new LinkedHashMap<>();
@@ -451,6 +462,14 @@ public final class PartPresetRegistry {
             return;
         }
         for (String key : documentParams.keySet()) {
+            if (OBSOLETE_REPORT_LANGUAGE.equals(key)) {
+                throw new IllegalStateException("Parameter '" + OBSOLETE_REPORT_LANGUAGE
+                        + "' is obsolete and has been removed. Configure the document-level 'language' field instead.");
+            }
+            if (DOCUMENT_LANGUAGE.equals(key)) {
+                throw new IllegalStateException("Parameter '" + DOCUMENT_LANGUAGE
+                        + "' must not be configured under 'params'. Configure the document-level 'language' field instead.");
+            }
             Set<DocumentPartType> ownerTypes = PARAM_KEY_TO_PART_TYPES.get(key);
             if (ownerTypes != null && !ownerTypes.isEmpty()) {
                 String ownerDescription = ownerTypes.size() == 1
@@ -458,6 +477,36 @@ public final class PartPresetRegistry {
                         : "part types " + ownerTypes;
                 throw new IllegalStateException("Parameter '" + key + "' is scoped to " + ownerDescription
                         + " and must not be configured at document level. Set it on the part's params instead.");
+            }
+        }
+    }
+
+    /**
+     * Validates that none of the part-scoped parameters configured on {@code partType} belong exclusively
+     * to a different {@link DocumentPartType}, and that document-only/obsolete language parameters are not set on parts.
+     *
+     * @throws IllegalStateException if a disallowed or mis-scoped parameter key is found in {@code partParams}
+     */
+    public static void validatePartParams(DocumentPartType partType, Map<String, String> partParams) {
+        if (partParams == null || partParams.isEmpty()) {
+            return;
+        }
+        for (String key : partParams.keySet()) {
+            if (OBSOLETE_REPORT_LANGUAGE.equals(key)) {
+                throw new IllegalStateException("Parameter '" + OBSOLETE_REPORT_LANGUAGE
+                        + "' is obsolete and not allowed on part level. Configure the document-level 'language' field instead.");
+            }
+            if (DOCUMENT_LANGUAGE.equals(key)) {
+                throw new IllegalStateException("Parameter '" + DOCUMENT_LANGUAGE
+                        + "' is not allowed on part level. Configure the document-level 'language' field instead.");
+            }
+            Set<DocumentPartType> ownerTypes = PARAM_KEY_TO_PART_TYPES.get(key);
+            if (ownerTypes != null && !ownerTypes.isEmpty() && !ownerTypes.contains(partType)) {
+                String ownerDescription = ownerTypes.size() == 1
+                        ? "part type '" + ownerTypes.iterator().next() + "'"
+                        : "part types " + ownerTypes;
+                throw new IllegalStateException("Parameter '" + key + "' is only allowed for " + ownerDescription
+                        + " and must not be configured on part type '" + partType + "'.");
             }
         }
     }

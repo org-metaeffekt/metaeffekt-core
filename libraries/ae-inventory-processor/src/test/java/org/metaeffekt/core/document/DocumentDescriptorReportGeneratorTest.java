@@ -286,8 +286,8 @@ public class DocumentDescriptorReportGeneratorTest {
         FileUtils.writeStringToFile(relativeDita, velocityLikeContent, StandardCharsets.UTF_8);
         FileUtils.writeStringToFile(absoluteDita, secondContent, StandardCharsets.UTF_8);
 
-        List<String> files = Arrays.asList("dita/tpc_intro.dita", absoluteDita.getAbsolutePath());
-        DocumentPart customPart = new DocumentPart("custom-intro", null, DocumentPartType.CUSTOM_CONTENT, Collections.emptyMap(), files);
+        String filesJson = "[\"dita/tpc_intro.dita\", \"" + absoluteDita.getAbsolutePath().replace("\\", "\\\\") + "\"]";
+        DocumentPart customPart = new DocumentPart("custom-intro", null, DocumentPartType.CUSTOM_CONTENT, Collections.singletonMap("files", filesJson));
         DocumentPart annexPart = new DocumentPart("annex-part", inventoryContexts, DocumentPartType.ANNEX, Collections.emptyMap());
 
         documentParts.add(customPart);
@@ -323,8 +323,8 @@ public class DocumentDescriptorReportGeneratorTest {
     @Test
     public void testCustomContentMissingFileValidation() {
         File targetReportDir = new File("target/test-document-descriptor-report-generator/custom-content-missing");
-        List<String> files = Collections.singletonList("non-existent/file.dita");
-        DocumentPart customPart = new DocumentPart("custom-missing", null, DocumentPartType.CUSTOM_CONTENT, Collections.emptyMap(), files);
+        DocumentPart customPart = new DocumentPart("custom-missing", null, DocumentPartType.CUSTOM_CONTENT,
+                Collections.singletonMap("files", "[\"non-existent/file.dita\"]"));
         documentParts.add(customPart);
 
         documentDescriptor.setBasePath(targetTestDir.getAbsolutePath());
@@ -343,7 +343,7 @@ public class DocumentDescriptorReportGeneratorTest {
         inlineContent.put("title", "Inline Custom Title");
         inlineContent.put("body", "<p>Inline custom paragraph content.</p><section><title>Sub</title><p>Details</p></section>");
 
-        DocumentPart customInlinePart = new DocumentPart("custom-inline", null, DocumentPartType.CUSTOM_CONTENT, Collections.emptyMap(), null, inlineContent);
+        DocumentPart customInlinePart = new DocumentPart("custom-inline", null, DocumentPartType.CUSTOM_CONTENT, Collections.emptyMap(), inlineContent);
         documentParts.add(customInlinePart);
 
         documentDescriptor.setDocumentParts(documentParts);
@@ -368,12 +368,12 @@ public class DocumentDescriptorReportGeneratorTest {
     @Test
     public void testCustomContentMutualExclusivityValidation() {
         File targetReportDir = new File("target/test-document-descriptor-report-generator/custom-content-both");
-        List<String> files = Collections.singletonList("some/file.dita");
         Map<String, String> inlineContent = new HashMap<>();
         inlineContent.put("title", "Title");
         inlineContent.put("body", "<p>Body</p>");
 
-        DocumentPart invalidPart = new DocumentPart("custom-both", null, DocumentPartType.CUSTOM_CONTENT, Collections.emptyMap(), files, inlineContent);
+        DocumentPart invalidPart = new DocumentPart("custom-both", null, DocumentPartType.CUSTOM_CONTENT,
+                Collections.singletonMap("files", "[\"some/file.dita\"]"), inlineContent);
         documentParts.add(invalidPart);
 
         documentDescriptor.setDocumentParts(documentParts);

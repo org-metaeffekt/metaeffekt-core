@@ -196,7 +196,7 @@ public abstract class AbstractInventoryReportCreationMojo extends AbstractProjec
     protected ReportConfigurationParameters.ReportConfigurationParametersBuilder configureParameters() {
         return ReportConfigurationParameters.builder()
                 .hidePriorityInformation(hidePriorityScoreInformation)
-                .reportLanguage(templateLanguageSelector)
+                .language(templateLanguageSelector)
                 .includeInofficialOsiStatus(includeInofficialOsiStatus)
                 .filterAdvisorySummary(filterAdvisorySummary)
                 .failOnDevelopment(failOnDevelopment)

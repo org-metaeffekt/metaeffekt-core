@@ -116,8 +116,8 @@ public class DocumentDescriptor {
             part.validate();
 
             DocumentPartType type = part.getDocumentPartType();
-            if (type == DocumentPartType.CUSTOM_CONTENT && part.getFiles() != null) {
-                for (String filePath : part.getFiles()) {
+            if (type == DocumentPartType.CUSTOM_CONTENT) {
+                for (String filePath : part.getCustomContentFiles()) {
                     String resolvedPath = DocumentDescriptorReportGenerator.resolveAgainstBasePath(filePath, basePath);
                     File resolvedFile = resolvedPath != null ? new File(resolvedPath) : null;
                     if (resolvedFile == null || !resolvedFile.exists() || !resolvedFile.isFile()) {
