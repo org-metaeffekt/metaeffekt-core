@@ -25,7 +25,6 @@ import org.apache.velocity.app.VelocityEngine;
 import org.apache.velocity.runtime.resource.loader.ClasspathResourceLoader;
 import org.metaeffekt.core.document.model.DocumentDescriptor;
 import org.metaeffekt.core.document.model.DocumentPart;
-import org.metaeffekt.core.document.model.DocumentPartType;
 import org.metaeffekt.core.document.model.PartPreset;
 import org.metaeffekt.core.document.model.PartPresetRegistry;
 import org.metaeffekt.core.inventory.processor.model.AssetMetaData;
@@ -94,53 +93,24 @@ public class DocumentDescriptorReport {
      */
     protected void createPartBookMap(DocumentDescriptor documentDescriptor) throws IOException {
         for (DocumentPart documentPart : documentDescriptor.getDocumentParts()) {
-            if (documentPart.getDocumentPartType() == DocumentPartType.VULNERABILITY_SUMMARY_PART) {
-                continue;
-            }
+            DocumentPartHandler handler = DocumentPartHandlerRegistry.getHandler(documentPart.getDocumentPartType());
             PartPreset partPreset = PartPresetRegistry.getPreset(documentPart.getDocumentPartType(), documentPart.getPreset());
             if (partPreset != null && partPreset.hasBookMapTopics()) {
                 writePresetBookMap(documentDescriptor, documentPart, new DocumentDescriptorReportAdapters(), partPreset);
                 continue;
             }
-            if (documentPart.getDocumentPartType() == DocumentPartType.CONTEXT) {
-                writeReports(documentDescriptor, documentPart, new DocumentDescriptorReportAdapters(), TEMPLATE_GROUP_CONTEXT_BOOKMAP);
-            }
-            if (documentPart.getDocumentPartType() == DocumentPartType.PURPOSE) {
-                writeReports(documentDescriptor, documentPart, new DocumentDescriptorReportAdapters(), TEMPLATE_GROUP_PURPOSE_BOOKMAP);
-            }
-            if (documentPart.getDocumentPartType() == DocumentPartType.ANNEX) {
-                writeReports(documentDescriptor, documentPart, new DocumentDescriptorReportAdapters(), TEMPLATE_GROUP_ANNEX_BOOKMAP);
-            }
-            if (documentPart.getDocumentPartType() == DocumentPartType.VULNERABILITY_REPORT) {
-                writeReports(documentDescriptor, documentPart, new DocumentDescriptorReportAdapters(), TEMPLATE_GROUP_VULNERABILITY_REPORT_BOOKMAP);
-            }
-            if (documentPart.getDocumentPartType() == DocumentPartType.EXPLOITABILITY_REPORT) {
-                writeReports(documentDescriptor, documentPart, new DocumentDescriptorReportAdapters(), TEMPLATE_GROUP_EXPLOITABILITY_REPORT_BOOKMAP);
-            }
-            if (documentPart.getDocumentPartType() == DocumentPartType.VULNERABILITY_STATISTICS_REPORT) {
-                writeReports(documentDescriptor, documentPart, new DocumentDescriptorReportAdapters(), TEMPLATE_GROUP_VULNERABILITY_STATISTICS_REPORT_BOOKMAP);
-            }
-            if (documentPart.getDocumentPartType() == DocumentPartType.EXPLOITABILITY_STATISTICS_REPORT) {
-                writeReports(documentDescriptor, documentPart, new DocumentDescriptorReportAdapters(), TEMPLATE_GROUP_EXPLOITABILITY_STATISTICS_REPORT_BOOKMAP);
-            }
-            if (documentPart.getDocumentPartType() == DocumentPartType.VULNERABILITY_SUMMARY_REPORT) {
-                writeReports(documentDescriptor, documentPart, new DocumentDescriptorReportAdapters(), TEMPLATE_GROUP_VULNERABILITY_SUMMARY_REPORT_BOOKMAP);
-            }
-            if (documentPart.getDocumentPartType() == DocumentPartType.INITIAL_LICENSE_DOCUMENTATION) {
-                writeReports(documentDescriptor, documentPart, new DocumentDescriptorReportAdapters(), TEMPLATE_GROUP_INITIAL_LICENSE_DOCUMENTATION_BOOKMAP);
-            }
-            if (documentPart.getDocumentPartType() == DocumentPartType.LICENSE_DOCUMENTATION) {
-                writeReports(documentDescriptor, documentPart, new DocumentDescriptorReportAdapters(), TEMPLATE_GROUP_LICENSE_DOCUMENTATION_BOOKMAP);
-            }
-            if (documentPart.getDocumentPartType() == DocumentPartType.CUSTOM_CONTENT) {
-                if (documentPart.getContent() != null && !documentPart.getContent().isEmpty()) {
-                    String templateResourcePath = TEMPLATES_BASE_DIR + SEPARATOR_SLASH + "custom-content" + SEPARATOR_SLASH + "tpc_custom-content.dita.vt";
-                    File targetFile = new File(new File(new File(this.targetReportDir, "parts"), documentPart.getIdentifier()), "tpc_custom-content.dita");
-                    produceDita(documentDescriptor, documentPart, new DocumentDescriptorReportAdapters(), templateResourcePath, targetFile);
-                }
-                writeReports(documentDescriptor, documentPart, new DocumentDescriptorReportAdapters(), TEMPLATE_GROUP_CUSTOM_CONTENT_BOOKMAP);
+            String defaultTemplateGroup = handler.getDefaultBookMapTemplateGroup();
+            if (defaultTemplateGroup != null) {
+                handler.beforeDefaultBookMap(documentPart, documentDescriptor, this);
+                writeReports(documentDescriptor, documentPart, new DocumentDescriptorReportAdapters(), defaultTemplateGroup);
             }
         }
+    }
+
+    void produceCustomContentTopic(DocumentDescriptor documentDescriptor, DocumentPart documentPart) throws IOException {
+        String templateResourcePath = TEMPLATES_BASE_DIR + SEPARATOR_SLASH + "custom-content" + SEPARATOR_SLASH + "tpc_custom-content.dita.vt";
+        File targetFile = new File(new File(new File(this.targetReportDir, "parts"), documentPart.getIdentifier()), "tpc_custom-content.dita");
+        produceDita(documentDescriptor, documentPart, new DocumentDescriptorReportAdapters(), templateResourcePath, targetFile);
     }
 
     /**
@@ -322,47 +292,8 @@ public class DocumentDescriptorReport {
                 continue;
             }
 
-            String propertiesFilename = null;
-            switch (documentPart.getDocumentPartType()) {
-                case INITIAL_LICENSE_DOCUMENTATION:
-                    propertiesFilename = "asset-report.properties";
-                    break;
-
-                // ANNEX and LICENSE_DOCUMENTATION share the same part
-                case ANNEX:
-                case LICENSE_DOCUMENTATION:
-                    propertiesFilename = "inventory-report.properties";
-                    break;
-
-                case VULNERABILITY_REPORT:
-                case EXPLOITABILITY_REPORT:
-                    propertiesFilename = "vulnerability-report.properties";
-                    break;
-
-                case VULNERABILITY_SUMMARY_PART:
-                    propertiesFilename = "vulnerability-summary.properties";
-                    break;
-
-                // these do not provide properties
-                case VULNERABILITY_STATISTICS_REPORT:
-                    break;
-
-                case EXPLOITABILITY_STATISTICS_REPORT:
-                    break;
-
-                case VULNERABILITY_SUMMARY_REPORT:
-                    break;
-
-                case PURPOSE:
-                    break;
-
-                case CUSTOM_CONTENT:
-                    break;
-
-                    default:
-                        // enforce this list is completed for new part types
-                        throw new IllegalStateException("Unknown document part type. Cannot map properties.");
-                }
+            DocumentPartHandler handler = DocumentPartHandlerRegistry.getHandler(documentPart.getDocumentPartType());
+            String propertiesFilename = handler.getPropertiesFilename();
 
             if (propertiesFilename != null) {
                 final File targetDir = new File(new File(targetReportDir, "parts"), documentPart.getIdentifier());

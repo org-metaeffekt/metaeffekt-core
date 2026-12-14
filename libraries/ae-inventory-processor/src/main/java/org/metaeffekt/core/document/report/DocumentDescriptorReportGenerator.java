@@ -23,7 +23,6 @@ import org.apache.velocity.app.VelocityEngine;
 import org.apache.velocity.runtime.resource.loader.ClasspathResourceLoader;
 import org.metaeffekt.core.document.model.DocumentDescriptor;
 import org.metaeffekt.core.document.model.DocumentPart;
-import org.metaeffekt.core.document.model.DocumentPartType;
 import org.metaeffekt.core.document.model.DocumentType;
 import org.metaeffekt.core.document.model.PartPreset;
 import org.metaeffekt.core.document.model.PartPresetRegistry;
@@ -95,7 +94,8 @@ public class DocumentDescriptorReportGenerator {
         List<DocumentPart> newParts = new ArrayList<>();
 
         for (DocumentPart documentPart : documentDescriptor.getDocumentParts()) {
-            if (documentPart.getDocumentPartType() == DocumentPartType.CUSTOM_CONTENT || documentPart.getInventoryContexts() == null) {
+            DocumentPartHandler handler = DocumentPartHandlerRegistry.getHandler(documentPart.getDocumentPartType());
+            if (handler.skipAssetDerivation() || documentPart.getInventoryContexts() == null) {
                 newParts.add(documentPart);
                 continue;
             }
@@ -132,8 +132,8 @@ public class DocumentDescriptorReportGenerator {
 
                     // 5. no assets are provided, asset information is derived from inventory
                 } else {
-                    if (documentPart.getDocumentPartType() == DocumentPartType.INITIAL_LICENSE_DOCUMENTATION) {
-                        // separate handling for initial license documentation, since we want to report on all assets in
+                    if (handler.preserveMultiAssetContext()) {
+                        // separate handling for parts like initial license documentation, since we want to report on all assets in
                         // the inventory, but do not want to generate the content for each asset separately
                         inventoryContexts.add(inventoryContext);
                     } else {
@@ -161,7 +161,7 @@ public class DocumentDescriptorReportGenerator {
                 }
             }
 
-            if (documentPart.getDocumentPartType() != DocumentPartType.INITIAL_LICENSE_DOCUMENTATION && inventoryContexts.size() > 1) {
+            if (!handler.preserveMultiAssetContext() && inventoryContexts.size() > 1) {
                 for (InventoryContext ctx : inventoryContexts) {
                     String assetId = ctx.getInventory().getAssetMetaData().stream()
                             .filter(AssetMetaData::isPrimary)
@@ -206,7 +206,7 @@ public class DocumentDescriptorReportGenerator {
     private static void generateInventoryReports(DocumentDescriptor documentDescriptor) throws IOException {
         Map<String, String> partIdMap = new HashMap<>();
         for (DocumentPart documentPart : documentDescriptor.getDocumentParts()) {
-            final String type = documentPart.getDocumentPartType().name().toLowerCase().replace("_", ".");
+            final String type = documentPart.getDocumentPartType().getPropertyKeyPrefix();
             partIdMap.putIfAbsent(type, documentPart.getIdentifier());
             if (documentPart.getPreset() != null) {
                 partIdMap.put(type + "." + documentPart.getPreset(), documentPart.getIdentifier());
@@ -215,20 +215,12 @@ public class DocumentDescriptorReportGenerator {
 
         for (DocumentPart documentPart : documentDescriptor.getDocumentParts()) {
             documentPart.validate();
+            DocumentPartHandler handler = DocumentPartHandlerRegistry.getHandler(documentPart.getDocumentPartType());
 
             List<InventoryContext> contexts = documentPart.getInventoryContexts();
-            if (documentPart.getDocumentPartType() == DocumentPartType.CUSTOM_CONTENT) {
-                File targetPartDir = new File(new File(documentDescriptor.getTargetDocumentDir(), "parts"), documentPart.getIdentifier());
-                if (!targetPartDir.exists() && !targetPartDir.mkdirs()) {
-                    throw new IOException("Failed to create directory: " + targetPartDir.getAbsolutePath());
-                }
-                for (String filePath : documentPart.getCustomContentFiles()) {
-                    String resolvedPath = resolveAgainstBasePath(filePath, documentDescriptor.getBasePath());
-                    File sourceFile = new File(resolvedPath);
-                    File targetFile = new File(targetPartDir, sourceFile.getName());
-                    FileUtils.copyFile(sourceFile, targetFile);
-                }
-            } else if (documentPart.getDocumentPartType() == DocumentPartType.CONTEXT) {
+            if (handler.handleCustomGeneration(documentPart, documentDescriptor)) {
+                continue;
+            } else if (handler.supportsInventorylessReport()) {
                 // For parts like CONTEXT that do not require an inventory
                 Map<String, String> mergedParams = resolveEffectiveParams(documentPart, documentDescriptor);
 
@@ -419,62 +411,8 @@ public class DocumentDescriptorReportGenerator {
     ) {
         ReportConfigurationParameters.ReportConfigurationParametersBuilder builder = ReportConfigurationParameters.builder();
 
-        switch (documentPart.getDocumentPartType()) {
-            case ANNEX:
-                builder.inventoryBomReportEnabled(true);
-                break;
-
-            case INITIAL_LICENSE_DOCUMENTATION:
-                builder.assetBomReportEnabled(true);
-                break;
-
-            case LICENSE_DOCUMENTATION:
-                builder.inventoryBomReportEnabled(true);
-                break;
-
-            case VULNERABILITY_REPORT:
-                builder.inventoryVulnerabilityReportEnabled(true);
-                break;
-
-            case EXPLOITABILITY_REPORT:
-                builder.inventoryExploitabilityReportEnabled(true);
-                break;
-
-            case VULNERABILITY_STATISTICS_REPORT:
-                builder.inventoryVulnerabilityStatisticsReportEnabled(true);
-                break;
-
-            case CONTEXT:
-                builder.documentContextEnabled(true);
-                break;
-
-            case PURPOSE:
-                builder.documentPurposeEnabled(true);
-                break;
-
-            case NOTICE:
-                builder.documentNoticeEnabled(true);
-                if (documentDescriptor.getDocumentType() == DocumentType.VULNERABILITY_REPORT ||
-                        documentDescriptor.getDocumentType() == DocumentType.PERIODIC_VULNERABILITY_REPORT ||
-                        documentDescriptor.getDocumentType() == DocumentType.EXPLOITABILITY_REPORT) {
-                    mergedParams.putIfAbsent("document.notice.prioritization.enabled", "true");
-                } else if (documentDescriptor.getDocumentType() == DocumentType.VULNERABILITY_SUMMARY_REPORT) {
-                    mergedParams.putIfAbsent("document.notice.prioritization.enabled", "false");
-                }
-                break;
-
-            case EXPLOITABILITY_STATISTICS_REPORT:
-                builder.inventoryExploitabilityStatisticsReportEnabled(true);
-                break;
-
-            case VULNERABILITY_SUMMARY_PART:
-                builder.inventoryVulnerabilityReportSummaryEnabled(true);
-                break;
-
-            case VULNERABILITY_SUMMARY_REPORT:
-                builder.assessmentReportEnabled(true);
-                break;
-        }
+        DocumentPartHandler handler = DocumentPartHandlerRegistry.getHandler(documentPart.getDocumentPartType());
+        handler.configureReport(documentPart, documentDescriptor, mergedParams, builder);
 
         // automatically propagate all parameters to the builder using reflection
         for (Map.Entry<String, String> entry : mergedParams.entrySet()) {

@@ -19,6 +19,7 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.metaeffekt.core.document.report.DocumentDescriptorReportGenerator;
+import org.metaeffekt.core.document.report.DocumentPartHandlerRegistry;
 import org.metaeffekt.core.inventory.processor.model.InventoryContext;
 
 import java.io.File;
@@ -109,22 +110,14 @@ public class DocumentDescriptor {
         // ensure part-scoped parameters are not configured at document level
         PartPresetRegistry.validateDocumentLevelParams(params);
 
-        // Validation for unique InventoryContexts within the same DocumentPartType
-        Map<DocumentPartType, Set<String>> typeToInventoryContextIds = new HashMap<>();
+        // Validation for unique InventoryContexts within the same DocumentPartFamily
+        Map<DocumentPartFamily, Set<String>> familyToInventoryContextIds = new EnumMap<>(DocumentPartFamily.class);
 
         for (DocumentPart part : documentParts) {
             part.validate();
 
             DocumentPartType type = part.getDocumentPartType();
-            if (type == DocumentPartType.CUSTOM_CONTENT) {
-                for (String filePath : part.getCustomContentFiles()) {
-                    String resolvedPath = DocumentDescriptorReportGenerator.resolveAgainstBasePath(filePath, basePath);
-                    File resolvedFile = resolvedPath != null ? new File(resolvedPath) : null;
-                    if (resolvedFile == null || !resolvedFile.exists() || !resolvedFile.isFile()) {
-                        throw new IllegalStateException("Referenced custom content file does not exist: " + filePath);
-                    }
-                }
-            }
+            DocumentPartHandlerRegistry.getHandler(type).validateInDescriptor(part, this);
 
             if (part.getInventoryContexts() == null) {
                 continue;
@@ -134,12 +127,13 @@ public class DocumentDescriptor {
                     .map(InventoryContext::getIdentifier)
                     .collect(Collectors.toSet());
 
-            typeToInventoryContextIds.putIfAbsent(type, new HashSet<>());
+            DocumentPartFamily family = type.getFamily();
+            familyToInventoryContextIds.putIfAbsent(family, new HashSet<>());
 
             // Check if any inventory context in the current list already exists in the map
             for (String inventoryContextId : inventoryContextIds) {
-                if (!typeToInventoryContextIds.get(type).add(inventoryContextId)) {
-                    throw new IllegalStateException("Duplicate InventoryContext detected for DocumentPartType: " + type);
+                if (!familyToInventoryContextIds.get(family).add(inventoryContextId)) {
+                    throw new IllegalStateException("Duplicate InventoryContext detected for DocumentPartFamily: " + family);
                 }
             }
         }

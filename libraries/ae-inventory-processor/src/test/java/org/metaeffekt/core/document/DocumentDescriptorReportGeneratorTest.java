@@ -78,7 +78,7 @@ public class DocumentDescriptorReportGeneratorTest {
 
         Map<String, String> partParams = new HashMap<>();
         partParams.put("", "");
-        DocumentPartType partType = DocumentPartType.ANNEX;
+        DocumentPartType partType = DocumentPartType.ANNEX_1_0_0;
         DocumentPart documentPart = new DocumentPart("test", inventoryContexts, partType, partParams);
         documentParts.add(documentPart);
 
@@ -103,7 +103,7 @@ public class DocumentDescriptorReportGeneratorTest {
 
         Map<String, String> partParams = new HashMap<>();
         partParams.put("", "");
-        DocumentPartType partType = DocumentPartType.INITIAL_LICENSE_DOCUMENTATION;
+        DocumentPartType partType = DocumentPartType.INITIAL_LICENSE_DOCUMENTATION_1_0_0;
         DocumentPart documentPart = new DocumentPart("test", inventoryContexts, partType, partParams);
         documentParts.add(documentPart);
 
@@ -128,7 +128,7 @@ public class DocumentDescriptorReportGeneratorTest {
 
         Map<String, String> partParams = new HashMap<>();
         partParams.put("", "");
-        DocumentPartType partType = DocumentPartType.LICENSE_DOCUMENTATION;
+        DocumentPartType partType = DocumentPartType.LICENSE_DOCUMENTATION_1_0_0;
         DocumentPart documentPart = new DocumentPart("test", inventoryContexts, partType, partParams);
         documentParts.add(documentPart);
 
@@ -153,7 +153,7 @@ public class DocumentDescriptorReportGeneratorTest {
 
         Map<String, String> partParams = new HashMap<>();
         partParams.put("securityPolicyFile", "security-policy-report.json");
-        DocumentPartType partType = DocumentPartType.VULNERABILITY_REPORT;
+        DocumentPartType partType = DocumentPartType.VULNERABILITY_REPORT_1_0_0;
         DocumentPart documentPart = new DocumentPart("test", inventoryContexts, partType, partParams);
         documentParts.add(documentPart);
 
@@ -178,7 +178,7 @@ public class DocumentDescriptorReportGeneratorTest {
 
         Map<String, String> partParams = new HashMap<>();
         partParams.put("securityPolicyFile", "security-policy-report.json");
-        DocumentPartType partType = DocumentPartType.VULNERABILITY_STATISTICS_REPORT;
+        DocumentPartType partType = DocumentPartType.VULNERABILITY_STATISTICS_REPORT_1_0_0;
         DocumentPart documentPart = new DocumentPart("test", inventoryContexts, partType, partParams);
         documentParts.add(documentPart);
 
@@ -203,7 +203,7 @@ public class DocumentDescriptorReportGeneratorTest {
 
         Map<String, String> partParams = new HashMap<>();
         partParams.put("securityPolicyFile", "security-policy-report.json");
-        DocumentPartType partType = DocumentPartType.VULNERABILITY_SUMMARY_PART;
+        DocumentPartType partType = DocumentPartType.VULNERABILITY_SUMMARY_PART_1_0_0;
         DocumentPart documentPart = new DocumentPart("test", inventoryContexts, partType, partParams);
         documentParts.add(documentPart);
 
@@ -226,7 +226,7 @@ public class DocumentDescriptorReportGeneratorTest {
 
         Map<String, String> partParams = new HashMap<>();
         partParams.put("securityPolicyFile", "security-policy-report.json");
-        DocumentPartType partType = DocumentPartType.VULNERABILITY_SUMMARY_REPORT;
+        DocumentPartType partType = DocumentPartType.VULNERABILITY_SUMMARY_REPORT_1_0_0;
         DocumentPart documentPart = new DocumentPart("test", inventoryContexts, partType, partParams);
         documentParts.add(documentPart);
 
@@ -256,7 +256,7 @@ public class DocumentDescriptorReportGeneratorTest {
         inventoryContexts.add(inventoryContext);
 
         Map<String, String> partParams = new HashMap<>();
-        DocumentPartType partType = DocumentPartType.ANNEX;
+        DocumentPartType partType = DocumentPartType.ANNEX_1_0_0;
         DocumentPart documentPart = new DocumentPart("test", inventoryContexts, partType, partParams);
         documentParts.add(documentPart);
 
@@ -287,8 +287,8 @@ public class DocumentDescriptorReportGeneratorTest {
         FileUtils.writeStringToFile(absoluteDita, secondContent, StandardCharsets.UTF_8);
 
         String filesJson = "[\"dita/tpc_intro.dita\", \"" + absoluteDita.getAbsolutePath().replace("\\", "\\\\") + "\"]";
-        DocumentPart customPart = new DocumentPart("custom-intro", null, DocumentPartType.CUSTOM_CONTENT, Collections.singletonMap("files", filesJson));
-        DocumentPart annexPart = new DocumentPart("annex-part", inventoryContexts, DocumentPartType.ANNEX, Collections.emptyMap());
+        DocumentPart customPart = new DocumentPart("custom-intro", null, DocumentPartType.CUSTOM_CONTENT_1_0_0, Collections.singletonMap("files", filesJson));
+        DocumentPart annexPart = new DocumentPart("annex-part", inventoryContexts, DocumentPartType.ANNEX_1_0_0, Collections.emptyMap());
 
         documentParts.add(customPart);
         documentParts.add(annexPart);
@@ -323,7 +323,7 @@ public class DocumentDescriptorReportGeneratorTest {
     @Test
     public void testCustomContentMissingFileValidation() {
         File targetReportDir = new File("target/test-document-descriptor-report-generator/custom-content-missing");
-        DocumentPart customPart = new DocumentPart("custom-missing", null, DocumentPartType.CUSTOM_CONTENT,
+        DocumentPart customPart = new DocumentPart("custom-missing", null, DocumentPartType.CUSTOM_CONTENT_1_0_0,
                 Collections.singletonMap("files", "[\"non-existent/file.dita\"]"));
         documentParts.add(customPart);
 
@@ -343,7 +343,7 @@ public class DocumentDescriptorReportGeneratorTest {
         inlineContent.put("title", "Inline Custom Title");
         inlineContent.put("body", "<p>Inline custom paragraph content.</p><section><title>Sub</title><p>Details</p></section>");
 
-        DocumentPart customInlinePart = new DocumentPart("custom-inline", null, DocumentPartType.CUSTOM_CONTENT, Collections.emptyMap(), inlineContent);
+        DocumentPart customInlinePart = new DocumentPart("custom-inline", null, DocumentPartType.CUSTOM_CONTENT_1_0_0, Collections.emptyMap(), inlineContent);
         documentParts.add(customInlinePart);
 
         documentDescriptor.setDocumentParts(documentParts);
@@ -372,7 +372,7 @@ public class DocumentDescriptorReportGeneratorTest {
         inlineContent.put("title", "Title");
         inlineContent.put("body", "<p>Body</p>");
 
-        DocumentPart invalidPart = new DocumentPart("custom-both", null, DocumentPartType.CUSTOM_CONTENT,
+        DocumentPart invalidPart = new DocumentPart("custom-both", null, DocumentPartType.CUSTOM_CONTENT_1_0_0,
                 Collections.singletonMap("files", "[\"some/file.dita\"]"), inlineContent);
         documentParts.add(invalidPart);
 

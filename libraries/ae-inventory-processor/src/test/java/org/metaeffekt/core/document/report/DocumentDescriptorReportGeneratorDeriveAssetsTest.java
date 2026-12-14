@@ -35,7 +35,7 @@ public class DocumentDescriptorReportGeneratorDeriveAssetsTest {
 
     private DocumentDescriptor setupDescriptor(InventoryContext inventoryContext, Map<String, String> partParams) {
         DocumentDescriptor documentDescriptor = new DocumentDescriptor();
-        DocumentPart part = new DocumentPart("testPart", Collections.singletonList(inventoryContext), DocumentPartType.LICENSE_DOCUMENTATION, partParams);
+        DocumentPart part = new DocumentPart("testPart", Collections.singletonList(inventoryContext), DocumentPartType.LICENSE_DOCUMENTATION_1_0_0, partParams);
         documentDescriptor.setDocumentParts(Collections.singletonList(part));
         return documentDescriptor;
     }

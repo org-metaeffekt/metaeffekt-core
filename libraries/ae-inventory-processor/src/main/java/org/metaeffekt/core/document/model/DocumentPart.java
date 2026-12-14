@@ -22,6 +22,7 @@ import com.google.gson.JsonSyntaxException;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
+import org.metaeffekt.core.document.report.DocumentPartHandlerRegistry;
 import org.metaeffekt.core.inventory.processor.model.InventoryContext;
 
 import java.util.ArrayList;
@@ -164,34 +165,8 @@ public class DocumentPart {
         // validate part-scoped parameters are only configured on their owning part type(s)
         PartPresetRegistry.validatePartParams(documentPartType, params);
 
-        if (documentPartType == DocumentPartType.CUSTOM_CONTENT) {
-            String filesParam = params != null ? params.get(PartPresetRegistry.CUSTOM_CONTENT_FILES) : null;
-            boolean hasFiles = filesParam != null;
-            boolean hasContent = content != null && !content.isEmpty();
-            if (hasFiles && hasContent) {
-                throw new IllegalStateException("The part '" + identifier + "' of type '" + documentPartType + "' must specify either parameter 'files' or 'content', not both.");
-            }
-            if (!hasFiles && !hasContent) {
-                throw new IllegalStateException("The part '" + identifier + "' of type '" + documentPartType + "' must specify either parameter 'files' or 'content'.");
-            }
-            if (hasFiles) {
-                parseCustomContentFiles(filesParam, identifier);
-            }
-            if (hasContent) {
-                String title = content.get("title");
-                String body = content.get("body");
-                if (title == null || title.trim().isEmpty()) {
-                    throw new IllegalStateException("The part '" + identifier + "' of type '" + documentPartType + "' must specify a non-empty 'title' in 'content'.");
-                }
-                if (body == null || body.trim().isEmpty()) {
-                    throw new IllegalStateException("The part '" + identifier + "' of type '" + documentPartType + "' must specify a non-empty 'body' in 'content'.");
-                }
-            }
-        }
-
-        if (inventoryContexts != null && inventoryContexts.size() > 1 && documentPartType == DocumentPartType.INITIAL_LICENSE_DOCUMENTATION) {
-            throw new IllegalStateException("The part '" + documentPartType + "' currently does not support multiple input inventories.");
-        }
+        // delegate version-specific part validation to the registered handler
+        DocumentPartHandlerRegistry.getHandler(documentPartType).validatePart(this);
 
         // validate each inventoryContext
         if (inventoryContexts != null) {
