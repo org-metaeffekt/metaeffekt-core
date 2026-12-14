@@ -223,7 +223,6 @@ public enum DocumentPartType {
      *     <li>Dot-separated version normalized to underscores (e.g., {@code "ANNEX_1.0.0"} &rarr; {@code ANNEX_1_0_0})</li>
      *     <li>Unversioned legacy fallback appending {@code "_1_0_0"} (e.g., {@code "ANNEX"} &rarr; {@code ANNEX_1_0_0})</li>
      * </ol>
-     * </p>
      *
      * @throws IllegalArgumentException if {@code rawType} is null, blank, or does not match any known part type or version
      */

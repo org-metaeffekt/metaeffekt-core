@@ -33,7 +33,6 @@ import java.util.Map;
  * Central registry mapping every versioned {@link DocumentPartType} to its {@link DocumentPartHandler}.
  * <p>
  * Verifies at class initialization time that every {@link DocumentPartType} enum constant has a registered handler.
- * </p>
  */
 public final class DocumentPartHandlerRegistry {
 

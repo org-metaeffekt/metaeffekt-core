@@ -24,6 +24,10 @@ import java.util.Map;
 @Getter
 public class ReportConfigurationParameters {
 
+    // needed for Javadoc, as lombok does not run for it
+    public static class ReportConfigurationParametersBuilder {
+    }
+
     /**
      * If true, openCode Status for licenses is included in the license tables.
      */
