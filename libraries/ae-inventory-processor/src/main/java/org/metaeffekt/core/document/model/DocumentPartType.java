@@ -28,120 +28,134 @@ import java.util.Objects;
 /**
  * Versioned document part types.
  * <p>
- * Each constant represents a specific major/breaking contract version of a {@link DocumentPartFamily}
- * (e.g., {@link #ANNEX_1_0_0}). Unversioned names (e.g., {@code "ANNEX"}) are resolved via
- * {@link #resolve(String)} with an automatic {@code 1_0_0} fallback for backwards compatibility.
+ * Each constant represents a specific {@code major.minor} contract version of a {@link DocumentPartFamily}
+ * (e.g., {@link #ANNEX_1_0}). Unversioned names (e.g., {@code "ANNEX"}) are resolved via
+ * {@link #resolve(String)} with an automatic {@code 1_0} fallback for backwards compatibility.
+ * Non-breaking patches do not bump {@link #version}; instead, they are tracked via {@link #revision}.
  * </p>
  */
 @Getter
 public enum DocumentPartType {
 
     // Software distribution annex part for license and license obligation documentation
-    ANNEX_1_0_0(
+    ANNEX_1_0(
             DocumentPartFamily.ANNEX,
-            "1.0.0",
+            "1.0",
+            0,
             "2026-12-10",
             "Initial versioned contract for software distribution annex."
     ),
 
     // Initial license documentation part with focus on associated license reporting
-    INITIAL_LICENSE_DOCUMENTATION_1_0_0(
+    INITIAL_LICENSE_DOCUMENTATION_1_0(
             DocumentPartFamily.INITIAL_LICENSE_DOCUMENTATION,
-            "1.0.0",
+            "1.0",
+            0,
             "2026-12-10",
             "Initial versioned contract for initial license documentation."
     ),
 
     // Software license documentation similar to ANNEX, but with an emphasis on licenses
-    LICENSE_DOCUMENTATION_1_0_0(
+    LICENSE_DOCUMENTATION_1_0(
             DocumentPartFamily.LICENSE_DOCUMENTATION,
-            "1.0.0",
+            "1.0",
+            0,
             "2026-12-10",
             "Initial versioned contract for license documentation."
     ),
 
     // Lists vulnerabilities (overview and details)
-    VULNERABILITY_REPORT_1_0_0(
+    VULNERABILITY_REPORT_1_0(
             DocumentPartFamily.VULNERABILITY_REPORT,
-            "1.0.0",
+            "1.0",
+            0,
             "2026-12-10",
             "Initial versioned contract for vulnerability report."
     ),
 
     // Lists exploitable vulnerabilities
-    EXPLOITABILITY_REPORT_1_0_0(
+    EXPLOITABILITY_REPORT_1_0(
             DocumentPartFamily.EXPLOITABILITY_REPORT,
-            "1.0.0",
+            "1.0",
+            0,
             "2026-12-10",
             "Initial versioned contract for exploitability report."
     ),
 
     // Provides a summary of the vulnerabilities; cover graphic & summary properties
-    VULNERABILITY_SUMMARY_PART_1_0_0(
+    VULNERABILITY_SUMMARY_PART_1_0(
             DocumentPartFamily.VULNERABILITY_SUMMARY_PART,
-            "1.0.0",
+            "1.0",
+            0,
             "2026-12-10",
             "Initial versioned contract for vulnerability summary part."
     ),
 
     // Provides a summary of the vulnerabilities; asset/vulnerability tables
-    VULNERABILITY_SUMMARY_REPORT_1_0_0(
+    VULNERABILITY_SUMMARY_REPORT_1_0(
             DocumentPartFamily.VULNERABILITY_SUMMARY_REPORT,
-            "1.0.0",
+            "1.0",
+            0,
             "2026-12-10",
             "Initial versioned contract for vulnerability summary report."
     ),
 
     // Details vulnerability statistics
-    VULNERABILITY_STATISTICS_REPORT_1_0_0(
+    VULNERABILITY_STATISTICS_REPORT_1_0(
             DocumentPartFamily.VULNERABILITY_STATISTICS_REPORT,
-            "1.0.0",
+            "1.0",
+            0,
             "2026-12-10",
             "Initial versioned contract for vulnerability statistics report."
     ),
 
     // Details vulnerability exploitability statistics
-    EXPLOITABILITY_STATISTICS_REPORT_1_0_0(
+    EXPLOITABILITY_STATISTICS_REPORT_1_0(
             DocumentPartFamily.EXPLOITABILITY_STATISTICS_REPORT,
-            "1.0.0",
+            "1.0",
+            0,
             "2026-12-10",
             "Initial versioned contract for exploitability statistics report."
     ),
 
     // Context part of a document
-    CONTEXT_1_0_0(
+    CONTEXT_1_0(
             DocumentPartFamily.CONTEXT,
-            "1.0.0",
+            "1.0",
+            0,
             "2026-12-10",
             "Initial versioned contract for document context."
     ),
 
     // Purpose part of a document
-    PURPOSE_1_0_0(
+    PURPOSE_1_0(
             DocumentPartFamily.PURPOSE,
-            "1.0.0",
+            "1.0",
+            0,
             "2026-12-10",
             "Initial versioned contract for document purpose."
     ),
 
     // Notice part of a document
-    NOTICE_1_0_0(
+    NOTICE_1_0(
             DocumentPartFamily.NOTICE,
-            "1.0.0",
+            "1.0",
+            0,
             "2026-12-10",
             "Initial versioned contract for document notice."
     ),
 
     // Fully custom content part
-    CUSTOM_CONTENT_1_0_0(
+    CUSTOM_CONTENT_1_0(
             DocumentPartFamily.CUSTOM_CONTENT,
-            "1.0.0",
+            "1.0",
+            0,
             "2026-12-10",
             "Initial versioned contract for custom content."
     );
 
-    public static final String DEFAULT_FALLBACK_VERSION = "1.0.0";
-    public static final String DEFAULT_FALLBACK_VERSION_SUFFIX = "_1_0_0";
+    public static final String DEFAULT_FALLBACK_VERSION = "1.0";
+    public static final String DEFAULT_FALLBACK_VERSION_SUFFIX = "_1_0";
 
     private static final Map<String, DocumentPartType> BY_NAME;
     private static final Map<DocumentPartFamily, List<DocumentPartType>> BY_FAMILY;
@@ -162,7 +176,17 @@ public enum DocumentPartType {
     }
 
     private final DocumentPartFamily family;
+
+    /**
+     * Major and minor contract version of this part type (e.g., {@code "1.0"}).
+     */
     private final String version;
+
+    /**
+     * Patch revision counter within this {@code major.minor} version (starts at {@code 0}); incremented when
+     * non-breaking patches are applied without causing a {@link #version} bump.
+     */
+    private final int revision;
 
     /**
      * ISO-8601 date string ({@code YYYY-MM-DD}) marking when this part version was introduced.
@@ -185,14 +209,18 @@ public enum DocumentPartType {
      */
     private final String supportedUntil;
 
-    DocumentPartType(DocumentPartFamily family, String version, String introducedIn, String versionDescription) {
-        this(family, version, introducedIn, versionDescription, false, null);
+    DocumentPartType(DocumentPartFamily family, String version, int revision, String introducedIn, String versionDescription) {
+        this(family, version, revision, introducedIn, versionDescription, false, null);
     }
 
-    DocumentPartType(DocumentPartFamily family, String version, String introducedIn, String versionDescription,
+    DocumentPartType(DocumentPartFamily family, String version, int revision, String introducedIn, String versionDescription,
                      boolean deprecated, String supportedUntil) {
         this.family = Objects.requireNonNull(family, "DocumentPartFamily must not be null.");
         this.version = Objects.requireNonNull(version, "Version must not be null.");
+        if (revision < 0) {
+            throw new IllegalArgumentException("Revision must not be negative: " + revision);
+        }
+        this.revision = revision;
         this.introducedIn = Objects.requireNonNull(introducedIn, "introducedIn must not be null.");
         this.versionDescription = Objects.requireNonNull(versionDescription, "versionDescription must not be null.");
         this.deprecated = deprecated;
@@ -200,7 +228,7 @@ public enum DocumentPartType {
     }
 
     /**
-     * Returns the unversioned base name of this part type (e.g., {@code "ANNEX"} for {@link #ANNEX_1_0_0}).
+     * Returns the unversioned base name of this part type (e.g., {@code "ANNEX"} for {@link #ANNEX_1_0}).
      */
     public String getBaseName() {
         return family.name();
@@ -208,7 +236,7 @@ public enum DocumentPartType {
 
     /**
      * Returns the dot-separated lowercase prefix used in {@code asset-descriptor.properties}
-     * (e.g., {@code "vulnerability.report"} for {@link #VULNERABILITY_REPORT_1_0_0}).
+     * (e.g., {@code "vulnerability.report"} for {@link #VULNERABILITY_REPORT_1_0}).
      */
     public String getPropertyKeyPrefix() {
         return family.getPropertyKeySegment();
@@ -219,9 +247,9 @@ public enum DocumentPartType {
      * <p>
      * Resolution order:
      * <ol>
-     *     <li>Exact versioned enum name (e.g., {@code "ANNEX_1_0_0"})</li>
-     *     <li>Dot-separated version normalized to underscores (e.g., {@code "ANNEX_1.0.0"} &rarr; {@code ANNEX_1_0_0})</li>
-     *     <li>Unversioned legacy fallback appending {@code "_1_0_0"} (e.g., {@code "ANNEX"} &rarr; {@code ANNEX_1_0_0})</li>
+     *     <li>Exact versioned enum name (e.g., {@code "ANNEX_1_0"})</li>
+     *     <li>Dot-separated version normalized to underscores (e.g., {@code "ANNEX_1.0"} &rarr; {@code ANNEX_1_0})</li>
+     *     <li>Unversioned legacy fallback appending {@code "_1_0"} (e.g., {@code "ANNEX"} &rarr; {@code ANNEX_1_0})</li>
      * </ol>
      *
      * @throws IllegalArgumentException if {@code rawType} is null, blank, or does not match any known part type or version

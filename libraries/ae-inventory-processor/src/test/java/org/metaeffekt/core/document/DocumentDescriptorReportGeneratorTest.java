@@ -79,7 +79,7 @@ public class DocumentDescriptorReportGeneratorTest {
 
         Map<String, String> partParams = new HashMap<>();
         partParams.put("", "");
-        DocumentPartType partType = DocumentPartType.ANNEX_1_0_0;
+        DocumentPartType partType = DocumentPartType.ANNEX_1_0;
         DocumentPart documentPart = new DocumentPart("test", inventoryContexts, partType, partParams);
         documentParts.add(documentPart);
 
@@ -104,7 +104,7 @@ public class DocumentDescriptorReportGeneratorTest {
 
         Map<String, String> partParams = new HashMap<>();
         partParams.put("", "");
-        DocumentPartType partType = DocumentPartType.INITIAL_LICENSE_DOCUMENTATION_1_0_0;
+        DocumentPartType partType = DocumentPartType.INITIAL_LICENSE_DOCUMENTATION_1_0;
         DocumentPart documentPart = new DocumentPart("test", inventoryContexts, partType, partParams);
         documentParts.add(documentPart);
 
@@ -129,7 +129,7 @@ public class DocumentDescriptorReportGeneratorTest {
 
         Map<String, String> partParams = new HashMap<>();
         partParams.put("", "");
-        DocumentPartType partType = DocumentPartType.LICENSE_DOCUMENTATION_1_0_0;
+        DocumentPartType partType = DocumentPartType.LICENSE_DOCUMENTATION_1_0;
         DocumentPart documentPart = new DocumentPart("test", inventoryContexts, partType, partParams);
         documentParts.add(documentPart);
 
@@ -154,7 +154,7 @@ public class DocumentDescriptorReportGeneratorTest {
 
         Map<String, String> partParams = new HashMap<>();
         partParams.put("securityPolicyFile", "security-policy-report.json");
-        DocumentPartType partType = DocumentPartType.VULNERABILITY_REPORT_1_0_0;
+        DocumentPartType partType = DocumentPartType.VULNERABILITY_REPORT_1_0;
         DocumentPart documentPart = new DocumentPart("test", inventoryContexts, partType, partParams);
         documentParts.add(documentPart);
 
@@ -179,7 +179,7 @@ public class DocumentDescriptorReportGeneratorTest {
 
         Map<String, String> partParams = new HashMap<>();
         partParams.put("securityPolicyFile", "security-policy-report.json");
-        DocumentPartType partType = DocumentPartType.VULNERABILITY_STATISTICS_REPORT_1_0_0;
+        DocumentPartType partType = DocumentPartType.VULNERABILITY_STATISTICS_REPORT_1_0;
         DocumentPart documentPart = new DocumentPart("test", inventoryContexts, partType, partParams);
         documentParts.add(documentPart);
 
@@ -204,7 +204,7 @@ public class DocumentDescriptorReportGeneratorTest {
 
         Map<String, String> partParams = new HashMap<>();
         partParams.put("securityPolicyFile", "security-policy-report.json");
-        DocumentPartType partType = DocumentPartType.VULNERABILITY_SUMMARY_PART_1_0_0;
+        DocumentPartType partType = DocumentPartType.VULNERABILITY_SUMMARY_PART_1_0;
         DocumentPart documentPart = new DocumentPart("test", inventoryContexts, partType, partParams);
         documentParts.add(documentPart);
 
@@ -227,7 +227,7 @@ public class DocumentDescriptorReportGeneratorTest {
 
         Map<String, String> partParams = new HashMap<>();
         partParams.put("securityPolicyFile", "security-policy-report.json");
-        DocumentPartType partType = DocumentPartType.VULNERABILITY_SUMMARY_REPORT_1_0_0;
+        DocumentPartType partType = DocumentPartType.VULNERABILITY_SUMMARY_REPORT_1_0;
         DocumentPart documentPart = new DocumentPart("test", inventoryContexts, partType, partParams);
         documentParts.add(documentPart);
 
@@ -257,7 +257,7 @@ public class DocumentDescriptorReportGeneratorTest {
         inventoryContexts.add(inventoryContext);
 
         Map<String, String> partParams = new HashMap<>();
-        DocumentPartType partType = DocumentPartType.ANNEX_1_0_0;
+        DocumentPartType partType = DocumentPartType.ANNEX_1_0;
         DocumentPart documentPart = new DocumentPart("test", inventoryContexts, partType, partParams);
         documentParts.add(documentPart);
 
@@ -288,8 +288,8 @@ public class DocumentDescriptorReportGeneratorTest {
         FileUtils.writeStringToFile(absoluteDita, secondContent, StandardCharsets.UTF_8);
 
         String filesJson = "[\"dita/tpc_intro.dita\", \"" + absoluteDita.getAbsolutePath().replace("\\", "\\\\") + "\"]";
-        DocumentPart customPart = new DocumentPart("custom-intro", null, DocumentPartType.CUSTOM_CONTENT_1_0_0, Collections.singletonMap("files", filesJson));
-        DocumentPart annexPart = new DocumentPart("annex-part", inventoryContexts, DocumentPartType.ANNEX_1_0_0, Collections.emptyMap());
+        DocumentPart customPart = new DocumentPart("custom-intro", null, DocumentPartType.CUSTOM_CONTENT_1_0, Collections.singletonMap("files", filesJson));
+        DocumentPart annexPart = new DocumentPart("annex-part", inventoryContexts, DocumentPartType.ANNEX_1_0, Collections.emptyMap());
 
         documentParts.add(customPart);
         documentParts.add(annexPart);
@@ -324,7 +324,7 @@ public class DocumentDescriptorReportGeneratorTest {
     @Test
     public void testCustomContentMissingFileValidation() {
         File targetReportDir = new File("target/test-document-descriptor-report-generator/custom-content-missing");
-        DocumentPart customPart = new DocumentPart("custom-missing", null, DocumentPartType.CUSTOM_CONTENT_1_0_0,
+        DocumentPart customPart = new DocumentPart("custom-missing", null, DocumentPartType.CUSTOM_CONTENT_1_0,
                 Collections.singletonMap("files", "[\"non-existent/file.dita\"]"));
         documentParts.add(customPart);
 
@@ -344,7 +344,7 @@ public class DocumentDescriptorReportGeneratorTest {
         inlineContent.put("title", "Inline Custom Title");
         inlineContent.put("body", "<p>Inline custom paragraph content.</p><section><title>Sub</title><p>Details</p></section>");
 
-        DocumentPart customInlinePart = new DocumentPart("custom-inline", null, DocumentPartType.CUSTOM_CONTENT_1_0_0, Collections.emptyMap(), inlineContent);
+        DocumentPart customInlinePart = new DocumentPart("custom-inline", null, DocumentPartType.CUSTOM_CONTENT_1_0, Collections.emptyMap(), inlineContent);
         documentParts.add(customInlinePart);
 
         documentDescriptor.setDocumentParts(documentParts);
@@ -373,7 +373,7 @@ public class DocumentDescriptorReportGeneratorTest {
         inlineContent.put("title", "Title");
         inlineContent.put("body", "<p>Body</p>");
 
-        DocumentPart invalidPart = new DocumentPart("custom-both", null, DocumentPartType.CUSTOM_CONTENT_1_0_0,
+        DocumentPart invalidPart = new DocumentPart("custom-both", null, DocumentPartType.CUSTOM_CONTENT_1_0,
                 Collections.singletonMap("files", "[\"some/file.dita\"]"), inlineContent);
         documentParts.add(invalidPart);
 
@@ -397,14 +397,14 @@ public class DocumentDescriptorReportGeneratorTest {
         Map<String, String> vulnParams = new HashMap<>();
         vulnParams.put("securityPolicyFile", "security-policy-report.json");
         nullDocTypeDescriptor.setDocumentParts(Collections.singletonList(
-                new DocumentPart("vuln", inventoryContexts, DocumentPartType.VULNERABILITY_REPORT_1_0_0, vulnParams)));
+                new DocumentPart("vuln", inventoryContexts, DocumentPartType.VULNERABILITY_REPORT_1_0, vulnParams)));
 
         documentDescriptorReportGenerator.generate(nullDocTypeDescriptor);
         assertTrue(new File(targetNullDocType, "parts/vuln/map_vuln.ditamap").exists());
         assertTrue(new File(targetNullDocType, "resources/svg/labels").exists(),
-                "Labels should be generated for VULNERABILITY_REPORT_1_0_0 even when documentType is null");
+                "Labels should be generated for VULNERABILITY_REPORT_1_0 even when documentType is null");
 
-        // 2. ANNEX document containing VULNERABILITY_REPORT_1_0_0 generates labels (part-driven)
+        // 2. ANNEX document containing VULNERABILITY_REPORT_1_0 generates labels (part-driven)
         File targetAnnexWithVuln = new File("target/test-document-descriptor-report-generator/annex-with-vuln");
         DocumentDescriptor annexWithVuln = new DocumentDescriptor();
         annexWithVuln.setIdentifier("annex-vuln");
@@ -413,21 +413,21 @@ public class DocumentDescriptorReportGeneratorTest {
         annexWithVuln.setTargetDocumentDir(targetAnnexWithVuln);
         annexWithVuln.setParams(documentDescriptor.getParams());
         annexWithVuln.setDocumentParts(Arrays.asList(
-                new DocumentPart("vuln", inventoryContexts, DocumentPartType.VULNERABILITY_REPORT_1_0_0, vulnParams),
-                new DocumentPart("annex", inventoryContexts, DocumentPartType.ANNEX_1_0_0, Collections.emptyMap())));
+                new DocumentPart("vuln", inventoryContexts, DocumentPartType.VULNERABILITY_REPORT_1_0, vulnParams),
+                new DocumentPart("annex", inventoryContexts, DocumentPartType.ANNEX_1_0, Collections.emptyMap())));
 
         documentDescriptorReportGenerator.generate(annexWithVuln);
         assertTrue(new File(targetAnnexWithVuln, "resources/svg/labels").exists(),
-                "Labels should be generated when VULNERABILITY_REPORT_1_0_0 is present even under ANNEX documentType");
+                "Labels should be generated when VULNERABILITY_REPORT_1_0 is present even under ANNEX documentType");
 
         // Verify handler requiresAssessmentLabelSvgs() contract directly
-        assertTrue(org.metaeffekt.core.document.report.DocumentPartHandlerRegistry.getHandler(DocumentPartType.CONTEXT_1_0_0).requiresAssessmentLabelSvgs());
-        assertTrue(org.metaeffekt.core.document.report.DocumentPartHandlerRegistry.getHandler(DocumentPartType.EXPLOITABILITY_REPORT_1_0_0).requiresAssessmentLabelSvgs());
-        assertTrue(org.metaeffekt.core.document.report.DocumentPartHandlerRegistry.getHandler(DocumentPartType.EXPLOITABILITY_STATISTICS_REPORT_1_0_0).requiresAssessmentLabelSvgs());
-        assertFalse(org.metaeffekt.core.document.report.DocumentPartHandlerRegistry.getHandler(DocumentPartType.VULNERABILITY_SUMMARY_PART_1_0_0).requiresAssessmentLabelSvgs());
-        assertFalse(org.metaeffekt.core.document.report.DocumentPartHandlerRegistry.getHandler(DocumentPartType.NOTICE_1_0_0).requiresAssessmentLabelSvgs());
+        assertTrue(org.metaeffekt.core.document.report.DocumentPartHandlerRegistry.getHandler(DocumentPartType.CONTEXT_1_0).requiresAssessmentLabelSvgs());
+        assertTrue(org.metaeffekt.core.document.report.DocumentPartHandlerRegistry.getHandler(DocumentPartType.EXPLOITABILITY_REPORT_1_0).requiresAssessmentLabelSvgs());
+        assertTrue(org.metaeffekt.core.document.report.DocumentPartHandlerRegistry.getHandler(DocumentPartType.EXPLOITABILITY_STATISTICS_REPORT_1_0).requiresAssessmentLabelSvgs());
+        assertFalse(org.metaeffekt.core.document.report.DocumentPartHandlerRegistry.getHandler(DocumentPartType.VULNERABILITY_SUMMARY_PART_1_0).requiresAssessmentLabelSvgs());
+        assertFalse(org.metaeffekt.core.document.report.DocumentPartHandlerRegistry.getHandler(DocumentPartType.NOTICE_1_0).requiresAssessmentLabelSvgs());
 
-        // 3. VULNERABILITY_REPORT document containing only ANNEX_1_0_0 does NOT generate labels
+        // 3. VULNERABILITY_REPORT document containing only ANNEX_1_0 does NOT generate labels
         File targetVulnDocOnlyAnnex = new File("target/test-document-descriptor-report-generator/vuln-doc-only-annex");
         DocumentDescriptor vulnDocOnlyAnnex = new DocumentDescriptor();
         vulnDocOnlyAnnex.setIdentifier("vuln-only-annex");
@@ -436,7 +436,7 @@ public class DocumentDescriptorReportGeneratorTest {
         vulnDocOnlyAnnex.setTargetDocumentDir(targetVulnDocOnlyAnnex);
         vulnDocOnlyAnnex.setParams(documentDescriptor.getParams());
         vulnDocOnlyAnnex.setDocumentParts(Collections.singletonList(
-                new DocumentPart("annex", inventoryContexts, DocumentPartType.ANNEX_1_0_0, Collections.emptyMap())));
+                new DocumentPart("annex", inventoryContexts, DocumentPartType.ANNEX_1_0, Collections.emptyMap())));
 
         documentDescriptorReportGenerator.generate(vulnDocOnlyAnnex);
         assertFalse(new File(targetVulnDocOnlyAnnex, "resources/svg/labels").exists(),
@@ -453,7 +453,7 @@ public class DocumentDescriptorReportGeneratorTest {
         defaultDescriptor.setTargetDocumentDir(targetDefault);
         defaultDescriptor.setParams(new HashMap<>(documentDescriptor.getParams()));
         defaultDescriptor.setDocumentParts(Collections.singletonList(
-                new DocumentPart("annex", inventoryContexts, DocumentPartType.ANNEX_1_0_0, Collections.emptyMap())));
+                new DocumentPart("annex", inventoryContexts, DocumentPartType.ANNEX_1_0, Collections.emptyMap())));
 
         documentDescriptorReportGenerator.generate(defaultDescriptor);
 
@@ -499,7 +499,7 @@ public class DocumentDescriptorReportGeneratorTest {
         customDescriptor.setTargetDocumentDir(targetCustom);
         customDescriptor.setParams(customParams);
         customDescriptor.setDocumentParts(Collections.singletonList(
-                new DocumentPart("annex", inventoryContexts, DocumentPartType.ANNEX_1_0_0, Collections.emptyMap())));
+                new DocumentPart("annex", inventoryContexts, DocumentPartType.ANNEX_1_0, Collections.emptyMap())));
 
         documentDescriptorReportGenerator.generate(customDescriptor);
 
@@ -525,7 +525,7 @@ public class DocumentDescriptorReportGeneratorTest {
         disabledDescriptor.setTargetDocumentDir(targetDisabled);
         disabledDescriptor.setParams(disabledParams);
         disabledDescriptor.setDocumentParts(Collections.singletonList(
-                new DocumentPart("annex", inventoryContexts, DocumentPartType.ANNEX_1_0_0, Collections.emptyMap())));
+                new DocumentPart("annex", inventoryContexts, DocumentPartType.ANNEX_1_0, Collections.emptyMap())));
 
         documentDescriptorReportGenerator.generate(disabledDescriptor);
 

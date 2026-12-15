@@ -52,8 +52,8 @@ public class DocumentPartTest {
 
         List<DocumentPart> parts = new ArrayList<>();
 
-        DocumentPart vulnerabilityReportPart = new DocumentPart("test", contexts, DocumentPartType.VULNERABILITY_REPORT_1_0_0, partParams);
-        DocumentPart annexPart = new DocumentPart("test", contexts, DocumentPartType.ANNEX_1_0_0, partParams);
+        DocumentPart vulnerabilityReportPart = new DocumentPart("test", contexts, DocumentPartType.VULNERABILITY_REPORT_1_0, partParams);
+        DocumentPart annexPart = new DocumentPart("test", contexts, DocumentPartType.ANNEX_1_0, partParams);
         parts.add(annexPart);
         parts.add(vulnerabilityReportPart);
 

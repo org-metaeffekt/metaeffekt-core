@@ -40,19 +40,19 @@ public final class DocumentPartHandlerRegistry {
     static {
         Map<DocumentPartType, DocumentPartHandler> handlers = new EnumMap<>(DocumentPartType.class);
 
-        handlers.put(DocumentPartType.ANNEX_1_0_0, new AnnexV1Handler());
-        handlers.put(DocumentPartType.INITIAL_LICENSE_DOCUMENTATION_1_0_0, new InitialLicenseDocumentationV1Handler());
-        handlers.put(DocumentPartType.LICENSE_DOCUMENTATION_1_0_0, new LicenseDocumentationV1Handler());
-        handlers.put(DocumentPartType.VULNERABILITY_REPORT_1_0_0, new VulnerabilityReportV1Handler());
-        handlers.put(DocumentPartType.EXPLOITABILITY_REPORT_1_0_0, new ExploitabilityReportV1Handler());
-        handlers.put(DocumentPartType.VULNERABILITY_STATISTICS_REPORT_1_0_0, new VulnerabilityStatisticsReportV1Handler());
-        handlers.put(DocumentPartType.EXPLOITABILITY_STATISTICS_REPORT_1_0_0, new ExploitabilityStatisticsReportV1Handler());
-        handlers.put(DocumentPartType.VULNERABILITY_SUMMARY_PART_1_0_0, new VulnerabilitySummaryPartV1Handler());
-        handlers.put(DocumentPartType.VULNERABILITY_SUMMARY_REPORT_1_0_0, new VulnerabilitySummaryReportV1Handler());
-        handlers.put(DocumentPartType.CONTEXT_1_0_0, new ContextV1Handler());
-        handlers.put(DocumentPartType.PURPOSE_1_0_0, new PurposeV1Handler());
-        handlers.put(DocumentPartType.NOTICE_1_0_0, new NoticeV1Handler());
-        handlers.put(DocumentPartType.CUSTOM_CONTENT_1_0_0, new CustomContentV1Handler());
+        handlers.put(DocumentPartType.ANNEX_1_0, new AnnexV1Handler());
+        handlers.put(DocumentPartType.INITIAL_LICENSE_DOCUMENTATION_1_0, new InitialLicenseDocumentationV1Handler());
+        handlers.put(DocumentPartType.LICENSE_DOCUMENTATION_1_0, new LicenseDocumentationV1Handler());
+        handlers.put(DocumentPartType.VULNERABILITY_REPORT_1_0, new VulnerabilityReportV1Handler());
+        handlers.put(DocumentPartType.EXPLOITABILITY_REPORT_1_0, new ExploitabilityReportV1Handler());
+        handlers.put(DocumentPartType.VULNERABILITY_STATISTICS_REPORT_1_0, new VulnerabilityStatisticsReportV1Handler());
+        handlers.put(DocumentPartType.EXPLOITABILITY_STATISTICS_REPORT_1_0, new ExploitabilityStatisticsReportV1Handler());
+        handlers.put(DocumentPartType.VULNERABILITY_SUMMARY_PART_1_0, new VulnerabilitySummaryPartV1Handler());
+        handlers.put(DocumentPartType.VULNERABILITY_SUMMARY_REPORT_1_0, new VulnerabilitySummaryReportV1Handler());
+        handlers.put(DocumentPartType.CONTEXT_1_0, new ContextV1Handler());
+        handlers.put(DocumentPartType.PURPOSE_1_0, new PurposeV1Handler());
+        handlers.put(DocumentPartType.NOTICE_1_0, new NoticeV1Handler());
+        handlers.put(DocumentPartType.CUSTOM_CONTENT_1_0, new CustomContentV1Handler());
 
         for (DocumentPartType type : DocumentPartType.values()) {
             if (!handlers.containsKey(type)) {

@@ -77,7 +77,7 @@ public class PartPresetTest {
 
     @Test
     public void testContextMinimalDefaultsWhenNoPresetProvided() {
-        DocumentPart contextPart = new DocumentPart("ctx", null, DocumentPartType.CONTEXT_1_0_0, Collections.emptyMap());
+        DocumentPart contextPart = new DocumentPart("ctx", null, DocumentPartType.CONTEXT_1_0, Collections.emptyMap());
         DocumentDescriptor descriptor = createDescriptor(DocumentType.VULNERABILITY_REPORT, new HashMap<>(), contextPart);
 
         Map<String, String> resolved = DocumentDescriptorReportGenerator.resolveEffectiveParams(contextPart, descriptor);
@@ -95,7 +95,7 @@ public class PartPresetTest {
         DocumentDescriptor descriptor = createDescriptor(DocumentType.ANNEX, new HashMap<>());
 
         // vulnerability
-        DocumentPart vulnPart = new DocumentPart("ctx-v", null, DocumentPartType.CONTEXT_1_0_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_VULNERABILITY);
+        DocumentPart vulnPart = new DocumentPart("ctx-v", null, DocumentPartType.CONTEXT_1_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_VULNERABILITY);
         Map<String, String> vuln = DocumentDescriptorReportGenerator.resolveEffectiveParams(vulnPart, descriptor);
         assertEquals("document.context.intro.vulnerability", vuln.get(PartPresetRegistry.CONTEXT_INTRO_KEY));
         assertEquals("true", vuln.get(PartPresetRegistry.CONTEXT_METRICS_EPSS_ENABLED));
@@ -106,7 +106,7 @@ public class PartPresetTest {
         assertEquals("true", vuln.get(PartPresetRegistry.CONTEXT_THRESHOLD_ENABLED));
 
         // exploitability
-        DocumentPart explPart = new DocumentPart("ctx-e", null, DocumentPartType.CONTEXT_1_0_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_EXPLOITABILITY);
+        DocumentPart explPart = new DocumentPart("ctx-e", null, DocumentPartType.CONTEXT_1_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_EXPLOITABILITY);
         Map<String, String> expl = DocumentDescriptorReportGenerator.resolveEffectiveParams(explPart, descriptor);
         assertEquals("document.context.intro.exploitability", expl.get(PartPresetRegistry.CONTEXT_INTRO_KEY));
         assertEquals("true", expl.get(PartPresetRegistry.CONTEXT_METRICS_EPSS_ENABLED));
@@ -117,7 +117,7 @@ public class PartPresetTest {
         assertEquals("false", expl.get(PartPresetRegistry.CONTEXT_THRESHOLD_ENABLED));
 
         // summary
-        DocumentPart sumPart = new DocumentPart("ctx-s", null, DocumentPartType.CONTEXT_1_0_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_SUMMARY);
+        DocumentPart sumPart = new DocumentPart("ctx-s", null, DocumentPartType.CONTEXT_1_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_SUMMARY);
         Map<String, String> sum = DocumentDescriptorReportGenerator.resolveEffectiveParams(sumPart, descriptor);
         assertEquals("document.context.intro.summary", sum.get(PartPresetRegistry.CONTEXT_INTRO_KEY));
         assertEquals("false", sum.get(PartPresetRegistry.CONTEXT_METRICS_EPSS_ENABLED));
@@ -128,7 +128,7 @@ public class PartPresetTest {
         assertEquals("false", sum.get(PartPresetRegistry.CONTEXT_THRESHOLD_ENABLED));
 
         // periodic
-        DocumentPart perPart = new DocumentPart("ctx-p", null, DocumentPartType.CONTEXT_1_0_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_PERIODIC);
+        DocumentPart perPart = new DocumentPart("ctx-p", null, DocumentPartType.CONTEXT_1_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_PERIODIC);
         Map<String, String> per = DocumentDescriptorReportGenerator.resolveEffectiveParams(perPart, descriptor);
         assertEquals("document.context.intro.periodic", per.get(PartPresetRegistry.CONTEXT_INTRO_KEY));
         assertEquals("true", per.get(PartPresetRegistry.CONTEXT_METRICS_EPSS_ENABLED));
@@ -146,7 +146,7 @@ public class PartPresetTest {
         overrides.put(PartPresetRegistry.CONTEXT_EXPLOITABILITY_ENABLED, "true");
         overrides.put(PartPresetRegistry.CONTEXT_INTRO, "Custom context intro override.");
 
-        DocumentPart contextPart = new DocumentPart("ctx", null, DocumentPartType.CONTEXT_1_0_0, overrides, null, PartPresetRegistry.PRESET_VULNERABILITY);
+        DocumentPart contextPart = new DocumentPart("ctx", null, DocumentPartType.CONTEXT_1_0, overrides, null, PartPresetRegistry.PRESET_VULNERABILITY);
         DocumentDescriptor descriptor = createDescriptor(DocumentType.VULNERABILITY_REPORT, new HashMap<>(), contextPart);
 
         Map<String, String> resolved = DocumentDescriptorReportGenerator.resolveEffectiveParams(contextPart, descriptor);
@@ -164,7 +164,7 @@ public class PartPresetTest {
         DocumentDescriptor descriptor = createDescriptor(DocumentType.ANNEX, docParams);
 
         // Base defaults (no preset)
-        DocumentPart basePurpose = new DocumentPart("p-base", createInventoryContexts(), DocumentPartType.PURPOSE_1_0_0, Collections.emptyMap());
+        DocumentPart basePurpose = new DocumentPart("p-base", createInventoryContexts(), DocumentPartType.PURPOSE_1_0, Collections.emptyMap());
         Map<String, String> baseResolved = DocumentDescriptorReportGenerator.resolveEffectiveParams(basePurpose, descriptor);
         assertEquals("document.purpose.intro.default", baseResolved.get(PartPresetRegistry.PURPOSE_INTRO_KEY));
         assertEquals("false", baseResolved.get(PartPresetRegistry.PURPOSE_SUBCOMPONENT_ENABLED));
@@ -173,7 +173,7 @@ public class PartPresetTest {
         assertEquals("Document-level note still allowed.", baseResolved.get("document.purpose.note"));
 
         // Vulnerability preset
-        DocumentPart vulnPurpose = new DocumentPart("p-vuln", createInventoryContexts(), DocumentPartType.PURPOSE_1_0_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_VULNERABILITY);
+        DocumentPart vulnPurpose = new DocumentPart("p-vuln", createInventoryContexts(), DocumentPartType.PURPOSE_1_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_VULNERABILITY);
         Map<String, String> vulnResolved = DocumentDescriptorReportGenerator.resolveEffectiveParams(vulnPurpose, descriptor);
         assertEquals("document.purpose.intro.vulnerability", vulnResolved.get(PartPresetRegistry.PURPOSE_INTRO_KEY));
         assertEquals("true", vulnResolved.get(PartPresetRegistry.PURPOSE_SUBCOMPONENT_ENABLED));
@@ -181,7 +181,7 @@ public class PartPresetTest {
         assertEquals("true", vulnResolved.get(PartPresetRegistry.PURPOSE_EXTERNAL_DATA_ENABLED));
 
         // Exploitability preset
-        DocumentPart explPurpose = new DocumentPart("p-expl", createInventoryContexts(), DocumentPartType.PURPOSE_1_0_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_EXPLOITABILITY);
+        DocumentPart explPurpose = new DocumentPart("p-expl", createInventoryContexts(), DocumentPartType.PURPOSE_1_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_EXPLOITABILITY);
         Map<String, String> explResolved = DocumentDescriptorReportGenerator.resolveEffectiveParams(explPurpose, descriptor);
         assertEquals("document.purpose.intro.exploitability", explResolved.get(PartPresetRegistry.PURPOSE_INTRO_KEY));
         assertEquals("true", explResolved.get(PartPresetRegistry.PURPOSE_SUBCOMPONENT_ENABLED));
@@ -189,7 +189,7 @@ public class PartPresetTest {
         assertEquals("true", explResolved.get(PartPresetRegistry.PURPOSE_EXTERNAL_DATA_ENABLED));
 
         // Summary preset
-        DocumentPart sumPurpose = new DocumentPart("p-sum", createInventoryContexts(), DocumentPartType.PURPOSE_1_0_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_SUMMARY);
+        DocumentPart sumPurpose = new DocumentPart("p-sum", createInventoryContexts(), DocumentPartType.PURPOSE_1_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_SUMMARY);
         Map<String, String> sumResolved = DocumentDescriptorReportGenerator.resolveEffectiveParams(sumPurpose, descriptor);
         assertEquals("document.purpose.intro.summary", sumResolved.get(PartPresetRegistry.PURPOSE_INTRO_KEY));
         assertEquals("false", sumResolved.get(PartPresetRegistry.PURPOSE_SUBCOMPONENT_ENABLED));
@@ -201,7 +201,7 @@ public class PartPresetTest {
         overrides.put(PartPresetRegistry.PURPOSE_EXTERNAL_DATA_ENABLED, "false");
         overrides.put(PartPresetRegistry.PURPOSE_SUBCOMPONENT_ENABLED, "true");
         overrides.put(PartPresetRegistry.PURPOSE_INTRO, "Custom periodic intro.");
-        DocumentPart periodicPurpose = new DocumentPart("p-per", createInventoryContexts(), DocumentPartType.PURPOSE_1_0_0, overrides, null, PartPresetRegistry.PRESET_PERIODIC);
+        DocumentPart periodicPurpose = new DocumentPart("p-per", createInventoryContexts(), DocumentPartType.PURPOSE_1_0, overrides, null, PartPresetRegistry.PRESET_PERIODIC);
         Map<String, String> periodicResolved = DocumentDescriptorReportGenerator.resolveEffectiveParams(periodicPurpose, descriptor);
         assertEquals("document.purpose.intro.periodic", periodicResolved.get(PartPresetRegistry.PURPOSE_INTRO_KEY));
         assertEquals("Custom periodic intro.", periodicResolved.get(PartPresetRegistry.PURPOSE_INTRO));
@@ -238,7 +238,7 @@ public class PartPresetTest {
         DocumentPart purposePart = new DocumentPart(
                 "purp",
                 Arrays.asList(ctx1, ctx2),
-                DocumentPartType.PURPOSE_1_0_0,
+                DocumentPartType.PURPOSE_1_0,
                 Collections.emptyMap(),
                 null,
                 PartPresetRegistry.PRESET_PERIODIC
@@ -278,7 +278,7 @@ public class PartPresetTest {
         Map<String, String> invalidDocParams = new HashMap<>();
         invalidDocParams.put(PartPresetRegistry.CONTEXT_REMEDIATION_ENABLED, "true");
 
-        DocumentPart contextPart = new DocumentPart("ctx", null, DocumentPartType.CONTEXT_1_0_0, Collections.emptyMap());
+        DocumentPart contextPart = new DocumentPart("ctx", null, DocumentPartType.CONTEXT_1_0, Collections.emptyMap());
         DocumentDescriptor descriptor = createDescriptor(DocumentType.VULNERABILITY_REPORT, invalidDocParams, contextPart);
 
         IllegalStateException ex = assertThrows(IllegalStateException.class, descriptor::validate);
@@ -293,38 +293,38 @@ public class PartPresetTest {
 
     @Test
     public void testPresetValidationRejectsInvalidAndUnsupportedPresets() {
-        DocumentPart unknownPreset = new DocumentPart("ctx", null, DocumentPartType.CONTEXT_1_0_0, Collections.emptyMap(), null, "nonexistent");
+        DocumentPart unknownPreset = new DocumentPart("ctx", null, DocumentPartType.CONTEXT_1_0, Collections.emptyMap(), null, "nonexistent");
         IllegalStateException exUnknown = assertThrows(IllegalStateException.class, unknownPreset::validate);
         assertTrue(exUnknown.getMessage().contains("Unsupported preset 'nonexistent'"));
 
-        DocumentPart blankPreset = new DocumentPart("purp", createInventoryContexts(), DocumentPartType.PURPOSE_1_0_0, Collections.emptyMap(), null, "   ");
+        DocumentPart blankPreset = new DocumentPart("purp", createInventoryContexts(), DocumentPartType.PURPOSE_1_0, Collections.emptyMap(), null, "   ");
         assertThrows(IllegalStateException.class, blankPreset::validate);
 
-        DocumentPart wrongAnnexPreset = new DocumentPart("annex", createInventoryContexts(), DocumentPartType.ANNEX_1_0_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_VULNERABILITY);
+        DocumentPart wrongAnnexPreset = new DocumentPart("annex", createInventoryContexts(), DocumentPartType.ANNEX_1_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_VULNERABILITY);
         IllegalStateException exWrongAnnex = assertThrows(IllegalStateException.class, wrongAnnexPreset::validate);
         assertTrue(exWrongAnnex.getMessage().contains("Unsupported preset 'vulnerability'"));
 
-        DocumentPart defaultPresetRejected = new DocumentPart("vuln-default", createInventoryContexts(), DocumentPartType.VULNERABILITY_REPORT_1_0_0, Collections.emptyMap(), null, "default");
+        DocumentPart defaultPresetRejected = new DocumentPart("vuln-default", createInventoryContexts(), DocumentPartType.VULNERABILITY_REPORT_1_0, Collections.emptyMap(), null, "default");
         IllegalStateException exDefault = assertThrows(IllegalStateException.class, defaultPresetRejected::validate);
         assertTrue(exDefault.getMessage().contains("Unsupported preset 'default'"));
 
-        DocumentPart periodicVulnReportRejected = new DocumentPart("vuln-per", createInventoryContexts(), DocumentPartType.VULNERABILITY_REPORT_1_0_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_PERIODIC);
+        DocumentPart periodicVulnReportRejected = new DocumentPart("vuln-per", createInventoryContexts(), DocumentPartType.VULNERABILITY_REPORT_1_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_PERIODIC);
         IllegalStateException exPeriodicVuln = assertThrows(IllegalStateException.class, periodicVulnReportRejected::validate);
         assertTrue(exPeriodicVuln.getMessage().contains("Unsupported preset 'periodic'"));
 
-        DocumentPart standardInitialLicenseRejected = new DocumentPart("init-lic", createInventoryContexts(), DocumentPartType.INITIAL_LICENSE_DOCUMENTATION_1_0_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_STANDARD);
+        DocumentPart standardInitialLicenseRejected = new DocumentPart("init-lic", createInventoryContexts(), DocumentPartType.INITIAL_LICENSE_DOCUMENTATION_1_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_STANDARD);
         IllegalStateException exInitLic = assertThrows(IllegalStateException.class, standardInitialLicenseRejected::validate);
         assertTrue(exInitLic.getMessage().contains("Unsupported preset 'standard'"));
 
-        DocumentPart standardLicenseDocRejected = new DocumentPart("lic-doc", createInventoryContexts(), DocumentPartType.LICENSE_DOCUMENTATION_1_0_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_STANDARD);
+        DocumentPart standardLicenseDocRejected = new DocumentPart("lic-doc", createInventoryContexts(), DocumentPartType.LICENSE_DOCUMENTATION_1_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_STANDARD);
         IllegalStateException exLicDoc = assertThrows(IllegalStateException.class, standardLicenseDocRejected::validate);
         assertTrue(exLicDoc.getMessage().contains("Unsupported preset 'standard'"));
 
-        DocumentPart unsupportedExploitStats = new DocumentPart("expl-stats", createInventoryContexts(), DocumentPartType.EXPLOITABILITY_STATISTICS_REPORT_1_0_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_VULNERABILITY);
+        DocumentPart unsupportedExploitStats = new DocumentPart("expl-stats", createInventoryContexts(), DocumentPartType.EXPLOITABILITY_STATISTICS_REPORT_1_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_VULNERABILITY);
         IllegalStateException exExplStats = assertThrows(IllegalStateException.class, unsupportedExploitStats::validate);
         assertTrue(exExplStats.getMessage().contains("does not support presets"));
 
-        DocumentPart unknownStatsPreset = new DocumentPart("vuln-stats", createInventoryContexts(), DocumentPartType.VULNERABILITY_STATISTICS_REPORT_1_0_0, Collections.emptyMap(), null, "exploitability");
+        DocumentPart unknownStatsPreset = new DocumentPart("vuln-stats", createInventoryContexts(), DocumentPartType.VULNERABILITY_STATISTICS_REPORT_1_0, Collections.emptyMap(), null, "exploitability");
         IllegalStateException exUnknownStats = assertThrows(IllegalStateException.class, unknownStatsPreset::validate);
         assertTrue(exUnknownStats.getMessage().contains("Unsupported preset 'exploitability'"));
     }
@@ -334,7 +334,7 @@ public class PartPresetTest {
         DocumentDescriptor descriptor = createDescriptor(DocumentType.ANNEX, new HashMap<>());
 
         // Base defaults (no preset): aligns with vulnerability preset until preset becomes required
-        DocumentPart baseStats = new DocumentPart("s-base", createInventoryContexts(), DocumentPartType.VULNERABILITY_STATISTICS_REPORT_1_0_0, Collections.emptyMap());
+        DocumentPart baseStats = new DocumentPart("s-base", createInventoryContexts(), DocumentPartType.VULNERABILITY_STATISTICS_REPORT_1_0, Collections.emptyMap());
         Map<String, String> base = DocumentDescriptorReportGenerator.resolveEffectiveParams(baseStats, descriptor);
         assertEquals("vulnerability-overview.title.default", base.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_TITLE_KEY));
         assertEquals("vulnerability-overview.none.text.default", base.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_NONE_TEXT_KEY));
@@ -347,7 +347,7 @@ public class PartPresetTest {
         assertEquals("true", base.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_TABLES_ENABLED));
 
         // vulnerability preset
-        DocumentPart vulnStats = new DocumentPart("s-vuln", createInventoryContexts(), DocumentPartType.VULNERABILITY_STATISTICS_REPORT_1_0_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_VULNERABILITY);
+        DocumentPart vulnStats = new DocumentPart("s-vuln", createInventoryContexts(), DocumentPartType.VULNERABILITY_STATISTICS_REPORT_1_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_VULNERABILITY);
         Map<String, String> vuln = DocumentDescriptorReportGenerator.resolveEffectiveParams(vulnStats, descriptor);
         assertEquals("vulnerability-overview.title.vulnerability", vuln.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_TITLE_KEY));
         assertEquals("vulnerability-overview.report.derived-info", vuln.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_REPORT_DERIVED_INFO_KEY));
@@ -358,7 +358,7 @@ public class PartPresetTest {
         assertEquals("true", vuln.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_TABLES_ENABLED));
 
         // summary preset
-        DocumentPart sumStats = new DocumentPart("s-sum", createInventoryContexts(), DocumentPartType.VULNERABILITY_STATISTICS_REPORT_1_0_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_SUMMARY);
+        DocumentPart sumStats = new DocumentPart("s-sum", createInventoryContexts(), DocumentPartType.VULNERABILITY_STATISTICS_REPORT_1_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_SUMMARY);
         Map<String, String> sum = DocumentDescriptorReportGenerator.resolveEffectiveParams(sumStats, descriptor);
         assertEquals("vulnerability-overview.title.summary", sum.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_TITLE_KEY));
         assertEquals("vulnerability-overview.none.text.summary", sum.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_NONE_TEXT_KEY));
@@ -367,7 +367,7 @@ public class PartPresetTest {
         assertEquals("true", sum.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_DERIVED_INFO_ENABLED));
 
         // periodic preset
-        DocumentPart perStats = new DocumentPart("s-per", createInventoryContexts(), DocumentPartType.VULNERABILITY_STATISTICS_REPORT_1_0_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_PERIODIC);
+        DocumentPart perStats = new DocumentPart("s-per", createInventoryContexts(), DocumentPartType.VULNERABILITY_STATISTICS_REPORT_1_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_PERIODIC);
         Map<String, String> per = DocumentDescriptorReportGenerator.resolveEffectiveParams(perStats, descriptor);
         assertEquals("vulnerability-overview.title.periodic", per.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_TITLE_KEY));
         assertEquals("vulnerability-overview.report.charts-intro.periodic", per.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_REPORT_CHARTS_INTRO_KEY));
@@ -382,7 +382,7 @@ public class PartPresetTest {
         Map<String, String> overrides = new HashMap<>();
         overrides.put(PartPresetRegistry.VULNERABILITY_OVERVIEW_CHARTS_ENABLED, "false");
         overrides.put(PartPresetRegistry.VULNERABILITY_OVERVIEW_TITLE, "Custom Overall Title");
-        DocumentPart overallStats = new DocumentPart("s-ov", createInventoryContexts(), DocumentPartType.VULNERABILITY_STATISTICS_REPORT_1_0_0, overrides, null, PartPresetRegistry.PRESET_PERIODIC_OVERALL);
+        DocumentPart overallStats = new DocumentPart("s-ov", createInventoryContexts(), DocumentPartType.VULNERABILITY_STATISTICS_REPORT_1_0, overrides, null, PartPresetRegistry.PRESET_PERIODIC_OVERALL);
         Map<String, String> ov = DocumentDescriptorReportGenerator.resolveEffectiveParams(overallStats, descriptor);
         assertEquals("vulnerability-overview.title.periodic-overall", ov.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_TITLE_KEY));
         assertEquals("Custom Overall Title", ov.get(PartPresetRegistry.VULNERABILITY_OVERVIEW_TITLE));
@@ -413,7 +413,7 @@ public class PartPresetTest {
 
         Map<String, String> invalidDocParams = new HashMap<>();
         invalidDocParams.put(PartPresetRegistry.VULNERABILITY_OVERVIEW_CHARTS_ENABLED, "true");
-        DocumentPart statsPart = new DocumentPart("stats", createInventoryContexts(), DocumentPartType.VULNERABILITY_STATISTICS_REPORT_1_0_0, Collections.emptyMap());
+        DocumentPart statsPart = new DocumentPart("stats", createInventoryContexts(), DocumentPartType.VULNERABILITY_STATISTICS_REPORT_1_0, Collections.emptyMap());
         DocumentDescriptor descriptor = createDescriptor(DocumentType.VULNERABILITY_REPORT, invalidDocParams, statsPart);
         IllegalStateException ex = assertThrows(IllegalStateException.class, descriptor::validate);
         assertTrue(ex.getMessage().contains(PartPresetRegistry.VULNERABILITY_OVERVIEW_CHARTS_ENABLED));
@@ -455,17 +455,17 @@ public class PartPresetTest {
             Files.write(partDir.resolve("vulnerability-report.properties"), new byte[0]);
         }
 
-        DocumentPart vulnNone = new DocumentPart("vuln-none", createInventoryContexts(), DocumentPartType.VULNERABILITY_REPORT_1_0_0, Collections.emptyMap());
-        DocumentPart vulnStandard = new DocumentPart("vuln-std", createInventoryContexts(), DocumentPartType.VULNERABILITY_REPORT_1_0_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_STANDARD);
-        DocumentPart vulnComplete = new DocumentPart("vuln-cmp", createInventoryContexts(), DocumentPartType.VULNERABILITY_REPORT_1_0_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_COMPLETE);
+        DocumentPart vulnNone = new DocumentPart("vuln-none", createInventoryContexts(), DocumentPartType.VULNERABILITY_REPORT_1_0, Collections.emptyMap());
+        DocumentPart vulnStandard = new DocumentPart("vuln-std", createInventoryContexts(), DocumentPartType.VULNERABILITY_REPORT_1_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_STANDARD);
+        DocumentPart vulnComplete = new DocumentPart("vuln-cmp", createInventoryContexts(), DocumentPartType.VULNERABILITY_REPORT_1_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_COMPLETE);
 
-        DocumentPart explNone = new DocumentPart("expl-none", createInventoryContexts(), DocumentPartType.EXPLOITABILITY_REPORT_1_0_0, Collections.emptyMap());
-        DocumentPart explStandard = new DocumentPart("expl-std", createInventoryContexts(), DocumentPartType.EXPLOITABILITY_REPORT_1_0_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_STANDARD);
-        DocumentPart explComplete = new DocumentPart("expl-cmp", createInventoryContexts(), DocumentPartType.EXPLOITABILITY_REPORT_1_0_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_COMPLETE);
+        DocumentPart explNone = new DocumentPart("expl-none", createInventoryContexts(), DocumentPartType.EXPLOITABILITY_REPORT_1_0, Collections.emptyMap());
+        DocumentPart explStandard = new DocumentPart("expl-std", createInventoryContexts(), DocumentPartType.EXPLOITABILITY_REPORT_1_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_STANDARD);
+        DocumentPart explComplete = new DocumentPart("expl-cmp", createInventoryContexts(), DocumentPartType.EXPLOITABILITY_REPORT_1_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_COMPLETE);
 
-        DocumentPart sumNone = new DocumentPart("sum-none", createInventoryContexts(), DocumentPartType.VULNERABILITY_SUMMARY_REPORT_1_0_0, Collections.emptyMap());
-        DocumentPart sumStandard = new DocumentPart("sum-std", createInventoryContexts(), DocumentPartType.VULNERABILITY_SUMMARY_REPORT_1_0_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_STANDARD);
-        DocumentPart sumComplete = new DocumentPart("sum-cmp", createInventoryContexts(), DocumentPartType.VULNERABILITY_SUMMARY_REPORT_1_0_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_COMPLETE);
+        DocumentPart sumNone = new DocumentPart("sum-none", createInventoryContexts(), DocumentPartType.VULNERABILITY_SUMMARY_REPORT_1_0, Collections.emptyMap());
+        DocumentPart sumStandard = new DocumentPart("sum-std", createInventoryContexts(), DocumentPartType.VULNERABILITY_SUMMARY_REPORT_1_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_STANDARD);
+        DocumentPart sumComplete = new DocumentPart("sum-cmp", createInventoryContexts(), DocumentPartType.VULNERABILITY_SUMMARY_REPORT_1_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_COMPLETE);
 
         DocumentDescriptor descriptor = createDescriptor(
                 DocumentType.VULNERABILITY_REPORT,
@@ -567,11 +567,11 @@ public class PartPresetTest {
         Files.write(initLicDir.resolve("asset-report.properties"),
                 "ae.inventory.components.no.license-switch=true\n".getBytes(StandardCharsets.UTF_8));
 
-        DocumentPart annexStdMulti = new DocumentPart("annex-std-multi", Collections.singletonList(multiCtx), DocumentPartType.ANNEX_1_0_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_STANDARD);
-        DocumentPart annexCmpMulti = new DocumentPart("annex-cmp-multi", Collections.singletonList(multiCtx), DocumentPartType.ANNEX_1_0_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_COMPLETE);
-        DocumentPart annexStdSingle = new DocumentPart("annex-std-single", Collections.singletonList(singleCtx), DocumentPartType.ANNEX_1_0_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_STANDARD);
-        DocumentPart licDocCmp = new DocumentPart("lic-doc-cmp", Collections.singletonList(singleCtx), DocumentPartType.LICENSE_DOCUMENTATION_1_0_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_COMPLETE);
-        DocumentPart initLicCmp = new DocumentPart("init-lic-cmp", Collections.singletonList(singleCtx), DocumentPartType.INITIAL_LICENSE_DOCUMENTATION_1_0_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_COMPLETE);
+        DocumentPart annexStdMulti = new DocumentPart("annex-std-multi", Collections.singletonList(multiCtx), DocumentPartType.ANNEX_1_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_STANDARD);
+        DocumentPart annexCmpMulti = new DocumentPart("annex-cmp-multi", Collections.singletonList(multiCtx), DocumentPartType.ANNEX_1_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_COMPLETE);
+        DocumentPart annexStdSingle = new DocumentPart("annex-std-single", Collections.singletonList(singleCtx), DocumentPartType.ANNEX_1_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_STANDARD);
+        DocumentPart licDocCmp = new DocumentPart("lic-doc-cmp", Collections.singletonList(singleCtx), DocumentPartType.LICENSE_DOCUMENTATION_1_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_COMPLETE);
+        DocumentPart initLicCmp = new DocumentPart("init-lic-cmp", Collections.singletonList(singleCtx), DocumentPartType.INITIAL_LICENSE_DOCUMENTATION_1_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_COMPLETE);
 
         DocumentDescriptor descriptor = createDescriptor(
                 DocumentType.ANNEX,
@@ -635,8 +635,8 @@ public class PartPresetTest {
         partParams.put(PartPresetRegistry.VULNERABILITY_HEADER_TITLE, "Vulnerability Report");
         partParams.put(PartPresetRegistry.VULNERABILITY_HEADER_BODY, "<p>Paragraph 1.</p><p>Paragraph 2.</p>");
 
-        DocumentPart vulnPart = new DocumentPart("vuln", createInventoryContexts(), DocumentPartType.VULNERABILITY_REPORT_1_0_0, partParams, null, PartPresetRegistry.PRESET_STANDARD);
-        DocumentPart explPart = new DocumentPart("expl", createInventoryContexts(), DocumentPartType.EXPLOITABILITY_REPORT_1_0_0, partParams, null, PartPresetRegistry.PRESET_STANDARD);
+        DocumentPart vulnPart = new DocumentPart("vuln", createInventoryContexts(), DocumentPartType.VULNERABILITY_REPORT_1_0, partParams, null, PartPresetRegistry.PRESET_STANDARD);
+        DocumentPart explPart = new DocumentPart("expl", createInventoryContexts(), DocumentPartType.EXPLOITABILITY_REPORT_1_0, partParams, null, PartPresetRegistry.PRESET_STANDARD);
         DocumentDescriptor descriptor = createDescriptor(DocumentType.VULNERABILITY_REPORT, new HashMap<>(), vulnPart, explPart);
 
         Map<String, String> resolvedVuln = DocumentDescriptorReportGenerator.resolveEffectiveParams(vulnPart, descriptor);
@@ -665,26 +665,26 @@ public class PartPresetTest {
     @Test
     public void testCustomContentFilesParamParsingAndScoping() {
         // Valid relative and absolute paths
-        DocumentPart validPart = new DocumentPart("custom-files", null, DocumentPartType.CUSTOM_CONTENT_1_0_0,
+        DocumentPart validPart = new DocumentPart("custom-files", null, DocumentPartType.CUSTOM_CONTENT_1_0,
                 Collections.singletonMap(PartPresetRegistry.CUSTOM_CONTENT_FILES, "[\"dita/intro.dita\", \"/abs/path/section.dita\"]"));
         validPart.validate();
         assertEquals(Arrays.asList("dita/intro.dita", "/abs/path/section.dita"), validPart.getCustomContentFiles());
 
         // Invalid JSON array inputs
         for (String invalidJson : Arrays.asList("", "   ", "not-json", "{\"a\":1}", "[]", "[123]", "[null]", "[\"  \"]")) {
-            DocumentPart invalidPart = new DocumentPart("custom-bad", null, DocumentPartType.CUSTOM_CONTENT_1_0_0,
+            DocumentPart invalidPart = new DocumentPart("custom-bad", null, DocumentPartType.CUSTOM_CONTENT_1_0,
                     Collections.singletonMap(PartPresetRegistry.CUSTOM_CONTENT_FILES, invalidJson));
             assertThrows(IllegalStateException.class, invalidPart::validate, "Expected failure for files=" + invalidJson);
         }
 
         // Rejected on non-CUSTOM_CONTENT part types
-        DocumentPart annexWithFiles = new DocumentPart("annex-files", createInventoryContexts(), DocumentPartType.ANNEX_1_0_0,
+        DocumentPart annexWithFiles = new DocumentPart("annex-files", createInventoryContexts(), DocumentPartType.ANNEX_1_0,
                 Collections.singletonMap(PartPresetRegistry.CUSTOM_CONTENT_FILES, "[\"dita/intro.dita\"]"));
         IllegalStateException exWrongPart = assertThrows(IllegalStateException.class, annexWithFiles::validate);
         assertTrue(exWrongPart.getMessage().contains("files"));
         assertTrue(exWrongPart.getMessage().contains("CUSTOM_CONTENT"));
 
-        DocumentPart vulnWithFiles = new DocumentPart("vuln-files", createInventoryContexts(), DocumentPartType.VULNERABILITY_REPORT_1_0_0,
+        DocumentPart vulnWithFiles = new DocumentPart("vuln-files", createInventoryContexts(), DocumentPartType.VULNERABILITY_REPORT_1_0,
                 Collections.singletonMap(PartPresetRegistry.CUSTOM_CONTENT_FILES, "[\"dita/intro.dita\"]"));
         assertThrows(IllegalStateException.class, vulnWithFiles::validate);
 
@@ -698,17 +698,17 @@ public class PartPresetTest {
 
     @Test
     public void testLanguageDisallowedOnPartsAndReportLanguageObsolete() {
-        DocumentPart partWithLanguage = new DocumentPart("part-lang", createInventoryContexts(), DocumentPartType.ANNEX_1_0_0,
+        DocumentPart partWithLanguage = new DocumentPart("part-lang", createInventoryContexts(), DocumentPartType.ANNEX_1_0,
                 Collections.singletonMap("language", "de"));
         IllegalStateException exPartLang = assertThrows(IllegalStateException.class, partWithLanguage::validate);
         assertTrue(exPartLang.getMessage().contains("language"));
 
-        DocumentPart partWithReportLanguage = new DocumentPart("part-rlang", createInventoryContexts(), DocumentPartType.ANNEX_1_0_0,
+        DocumentPart partWithReportLanguage = new DocumentPart("part-rlang", createInventoryContexts(), DocumentPartType.ANNEX_1_0,
                 Collections.singletonMap("reportLanguage", "de"));
         IllegalStateException exPartReportLang = assertThrows(IllegalStateException.class, partWithReportLanguage::validate);
         assertTrue(exPartReportLang.getMessage().contains("reportLanguage"));
 
-        DocumentPart validPart = new DocumentPart("ctx", null, DocumentPartType.CONTEXT_1_0_0, Collections.emptyMap());
+        DocumentPart validPart = new DocumentPart("ctx", null, DocumentPartType.CONTEXT_1_0, Collections.emptyMap());
 
         DocumentDescriptor docWithParamLanguage = createDescriptor(DocumentType.ANNEX, Collections.singletonMap("language", "de"), validPart);
         IllegalStateException exDocParamLang = assertThrows(IllegalStateException.class, docWithParamLanguage::validate);
@@ -724,7 +724,7 @@ public class PartPresetTest {
         DocumentDescriptor descriptor = createDescriptor(null, new HashMap<>());
 
         // Base default (no preset): prioritization enabled = true regardless of documentType
-        DocumentPart noticeDefault = new DocumentPart("notice-default", createInventoryContexts(), DocumentPartType.NOTICE_1_0_0, Collections.emptyMap());
+        DocumentPart noticeDefault = new DocumentPart("notice-default", createInventoryContexts(), DocumentPartType.NOTICE_1_0, Collections.emptyMap());
         noticeDefault.validate();
         Map<String, String> defaultResolved = DocumentDescriptorReportGenerator.resolveEffectiveParams(noticeDefault, descriptor);
         assertEquals("true", defaultResolved.get(PartPresetRegistry.NOTICE_PRIORITIZATION_ENABLED));
@@ -734,26 +734,26 @@ public class PartPresetTest {
                 PartPresetRegistry.PRESET_VULNERABILITY,
                 PartPresetRegistry.PRESET_EXPLOITABILITY,
                 PartPresetRegistry.PRESET_PERIODIC)) {
-            DocumentPart noticePart = new DocumentPart("notice-" + enabledPreset, createInventoryContexts(), DocumentPartType.NOTICE_1_0_0, Collections.emptyMap(), null, enabledPreset);
+            DocumentPart noticePart = new DocumentPart("notice-" + enabledPreset, createInventoryContexts(), DocumentPartType.NOTICE_1_0, Collections.emptyMap(), null, enabledPreset);
             noticePart.validate();
             Map<String, String> resolved = DocumentDescriptorReportGenerator.resolveEffectiveParams(noticePart, descriptor);
             assertEquals("true", resolved.get(PartPresetRegistry.NOTICE_PRIORITIZATION_ENABLED));
         }
 
-        DocumentPart noticeSummary = new DocumentPart("notice-summary", createInventoryContexts(), DocumentPartType.NOTICE_1_0_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_SUMMARY);
+        DocumentPart noticeSummary = new DocumentPart("notice-summary", createInventoryContexts(), DocumentPartType.NOTICE_1_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_SUMMARY);
         noticeSummary.validate();
         Map<String, String> summaryResolved = DocumentDescriptorReportGenerator.resolveEffectiveParams(noticeSummary, descriptor);
         assertEquals("false", summaryResolved.get(PartPresetRegistry.NOTICE_PRIORITIZATION_ENABLED));
 
         // Granular part-level override on preset
-        DocumentPart noticeOverride = new DocumentPart("notice-override", createInventoryContexts(), DocumentPartType.NOTICE_1_0_0,
+        DocumentPart noticeOverride = new DocumentPart("notice-override", createInventoryContexts(), DocumentPartType.NOTICE_1_0,
                 Collections.singletonMap(PartPresetRegistry.NOTICE_PRIORITIZATION_ENABLED, "true"), null, PartPresetRegistry.PRESET_SUMMARY);
         noticeOverride.validate();
         Map<String, String> overrideResolved = DocumentDescriptorReportGenerator.resolveEffectiveParams(noticeOverride, descriptor);
         assertEquals("true", overrideResolved.get(PartPresetRegistry.NOTICE_PRIORITIZATION_ENABLED));
 
         // Invalid preset rejected
-        DocumentPart noticeBadPreset = new DocumentPart("notice-bad", createInventoryContexts(), DocumentPartType.NOTICE_1_0_0, Collections.emptyMap(), null, "unknown");
+        DocumentPart noticeBadPreset = new DocumentPart("notice-bad", createInventoryContexts(), DocumentPartType.NOTICE_1_0, Collections.emptyMap(), null, "unknown");
         assertThrows(IllegalStateException.class, noticeBadPreset::validate);
 
         // Part-scoped parameter rejected at document level and on non-NOTICE parts
@@ -762,7 +762,7 @@ public class PartPresetTest {
         IllegalStateException exDoc = assertThrows(IllegalStateException.class, docWithNoticeParam::validate);
         assertTrue(exDoc.getMessage().contains(PartPresetRegistry.NOTICE_PRIORITIZATION_ENABLED));
 
-        DocumentPart annexWithNoticeParam = new DocumentPart("annex-notice", createInventoryContexts(), DocumentPartType.ANNEX_1_0_0,
+        DocumentPart annexWithNoticeParam = new DocumentPart("annex-notice", createInventoryContexts(), DocumentPartType.ANNEX_1_0,
                 Collections.singletonMap(PartPresetRegistry.NOTICE_PRIORITIZATION_ENABLED, "false"));
         IllegalStateException exWrongPart = assertThrows(IllegalStateException.class, annexWithNoticeParam::validate);
         assertTrue(exWrongPart.getMessage().contains(PartPresetRegistry.NOTICE_PRIORITIZATION_ENABLED));

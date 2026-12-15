@@ -101,19 +101,19 @@ public final class PartPresetRegistry {
 
     static {
         Map<DocumentPartType, Map<String, String>> baseDefaults = new EnumMap<>(DocumentPartType.class);
-        baseDefaults.put(DocumentPartType.CONTEXT_1_0_0, contextParams(
+        baseDefaults.put(DocumentPartType.CONTEXT_1_0, contextParams(
                 "document.context.intro.default",
                 false, false, false, false, false, false
         ));
-        baseDefaults.put(DocumentPartType.PURPOSE_1_0_0, purposeParams(
+        baseDefaults.put(DocumentPartType.PURPOSE_1_0, purposeParams(
                 "document.purpose.intro.default",
                 false, false, false
         ));
-        baseDefaults.put(DocumentPartType.VULNERABILITY_STATISTICS_REPORT_1_0_0, vulnerabilityStatisticsParams(
+        baseDefaults.put(DocumentPartType.VULNERABILITY_STATISTICS_REPORT_1_0, vulnerabilityStatisticsParams(
                 "default", true,
                 true, true, true, true, true
         ));
-        baseDefaults.put(DocumentPartType.NOTICE_1_0_0, noticeParams(true));
+        baseDefaults.put(DocumentPartType.NOTICE_1_0, noticeParams(true));
         BASE_DEFAULTS = Collections.unmodifiableMap(baseDefaults);
 
         Map<DocumentPartType, Map<String, PartPreset>> presets = new EnumMap<>(DocumentPartType.class);
@@ -135,7 +135,7 @@ public final class PartPresetRegistry {
                 "document.context.intro.periodic",
                 true, true, true, true, false, true
         ));
-        presets.put(DocumentPartType.CONTEXT_1_0_0, Collections.unmodifiableMap(contextPresets));
+        presets.put(DocumentPartType.CONTEXT_1_0, Collections.unmodifiableMap(contextPresets));
 
         Map<String, PartPreset> purposePresets = new LinkedHashMap<>();
         registerPreset(purposePresets, PRESET_VULNERABILITY, purposeParams(
@@ -154,7 +154,7 @@ public final class PartPresetRegistry {
                 "document.purpose.intro.periodic",
                 false, true, true
         ));
-        presets.put(DocumentPartType.PURPOSE_1_0_0, Collections.unmodifiableMap(purposePresets));
+        presets.put(DocumentPartType.PURPOSE_1_0, Collections.unmodifiableMap(purposePresets));
 
         Map<String, PartPreset> statisticsPresets = new LinkedHashMap<>();
         registerPreset(statisticsPresets, PRESET_VULNERABILITY, vulnerabilityStatisticsParams(
@@ -173,13 +173,13 @@ public final class PartPresetRegistry {
                 PRESET_PERIODIC_OVERALL, false,
                 true, true, false, false, true
         ));
-        presets.put(DocumentPartType.VULNERABILITY_STATISTICS_REPORT_1_0_0, Collections.unmodifiableMap(statisticsPresets));
+        presets.put(DocumentPartType.VULNERABILITY_STATISTICS_REPORT_1_0, Collections.unmodifiableMap(statisticsPresets));
 
         Map<String, PartPreset> annexPresets = new LinkedHashMap<>();
         List<BookMapTopicNode> annexCompleteTopics = annexCompleteTopics();
         registerTopicPreset(annexPresets, PRESET_STANDARD, annexCompleteTopics);
         registerTopicPreset(annexPresets, PRESET_COMPLETE, annexCompleteTopics);
-        presets.put(DocumentPartType.ANNEX_1_0_0, Collections.unmodifiableMap(annexPresets));
+        presets.put(DocumentPartType.ANNEX_1_0, Collections.unmodifiableMap(annexPresets));
 
         Map<String, PartPreset> initialLicensePresets = new LinkedHashMap<>();
         registerTopicPreset(initialLicensePresets, PRESET_COMPLETE, Arrays.asList(
@@ -187,11 +187,11 @@ public final class PartPresetRegistry {
                 BookMapTopicNode.chapter("tpc_asset-licenses.dita"),
                 BookMapTopicNode.conditionalTopicref("tpc_asset-no-license.dita", "ae.inventory.components.no.license-switch")
         ));
-        presets.put(DocumentPartType.INITIAL_LICENSE_DOCUMENTATION_1_0_0, Collections.unmodifiableMap(initialLicensePresets));
+        presets.put(DocumentPartType.INITIAL_LICENSE_DOCUMENTATION_1_0, Collections.unmodifiableMap(initialLicensePresets));
 
         Map<String, PartPreset> licenseDocPresets = new LinkedHashMap<>();
         registerTopicPreset(licenseDocPresets, PRESET_COMPLETE, licenseDocumentationCompleteTopics());
-        presets.put(DocumentPartType.LICENSE_DOCUMENTATION_1_0_0, Collections.unmodifiableMap(licenseDocPresets));
+        presets.put(DocumentPartType.LICENSE_DOCUMENTATION_1_0, Collections.unmodifiableMap(licenseDocPresets));
 
         Map<String, PartPreset> vulnerabilityReportPresets = new LinkedHashMap<>();
         registerTopicPreset(vulnerabilityReportPresets, PRESET_STANDARD, Collections.singletonList(
@@ -208,7 +208,7 @@ public final class PartPresetRegistry {
                         BookMapTopicNode.topicref("tpc_inventory-vulnerability-details.dita")
                 )
         ));
-        presets.put(DocumentPartType.VULNERABILITY_REPORT_1_0_0, Collections.unmodifiableMap(vulnerabilityReportPresets));
+        presets.put(DocumentPartType.VULNERABILITY_REPORT_1_0, Collections.unmodifiableMap(vulnerabilityReportPresets));
 
         Map<String, PartPreset> exploitabilityReportPresets = new LinkedHashMap<>();
         registerTopicPreset(exploitabilityReportPresets, PRESET_STANDARD, Collections.singletonList(
@@ -225,7 +225,7 @@ public final class PartPresetRegistry {
                         BookMapTopicNode.topicref("tpc_inventory-vulnerability-details.dita")
                 )
         ));
-        presets.put(DocumentPartType.EXPLOITABILITY_REPORT_1_0_0, Collections.unmodifiableMap(exploitabilityReportPresets));
+        presets.put(DocumentPartType.EXPLOITABILITY_REPORT_1_0, Collections.unmodifiableMap(exploitabilityReportPresets));
 
         Map<String, PartPreset> vulnerabilitySummaryReportPresets = new LinkedHashMap<>();
         registerTopicPreset(vulnerabilitySummaryReportPresets, PRESET_STANDARD, Collections.singletonList(
@@ -240,14 +240,14 @@ public final class PartPresetRegistry {
                         BookMapTopicNode.topicref("tpc_asset-assessment-overview-unmodified.dita")
                 )
         ));
-        presets.put(DocumentPartType.VULNERABILITY_SUMMARY_REPORT_1_0_0, Collections.unmodifiableMap(vulnerabilitySummaryReportPresets));
+        presets.put(DocumentPartType.VULNERABILITY_SUMMARY_REPORT_1_0, Collections.unmodifiableMap(vulnerabilitySummaryReportPresets));
 
         Map<String, PartPreset> noticePresets = new LinkedHashMap<>();
         registerPreset(noticePresets, PRESET_VULNERABILITY, noticeParams(true));
         registerPreset(noticePresets, PRESET_EXPLOITABILITY, noticeParams(true));
         registerPreset(noticePresets, PRESET_SUMMARY, noticeParams(false));
         registerPreset(noticePresets, PRESET_PERIODIC, noticeParams(true));
-        presets.put(DocumentPartType.NOTICE_1_0_0, Collections.unmodifiableMap(noticePresets));
+        presets.put(DocumentPartType.NOTICE_1_0, Collections.unmodifiableMap(noticePresets));
 
         PRESETS = Collections.unmodifiableMap(presets);
 
@@ -261,7 +261,7 @@ public final class PartPresetRegistry {
         contextKeys.add(CONTEXT_PRIORITIZATION_ENABLED);
         contextKeys.add(CONTEXT_EXPLOITABILITY_ENABLED);
         contextKeys.add(CONTEXT_THRESHOLD_ENABLED);
-        partScopedKeys.put(DocumentPartType.CONTEXT_1_0_0, Collections.unmodifiableSet(contextKeys));
+        partScopedKeys.put(DocumentPartType.CONTEXT_1_0, Collections.unmodifiableSet(contextKeys));
 
         Set<String> purposeKeys = new LinkedHashSet<>();
         purposeKeys.add(PURPOSE_INTRO);
@@ -269,7 +269,7 @@ public final class PartPresetRegistry {
         purposeKeys.add(PURPOSE_SUBCOMPONENT_ENABLED);
         purposeKeys.add(PURPOSE_QUERY_PERIOD_ENABLED);
         purposeKeys.add(PURPOSE_EXTERNAL_DATA_ENABLED);
-        partScopedKeys.put(DocumentPartType.PURPOSE_1_0_0, Collections.unmodifiableSet(purposeKeys));
+        partScopedKeys.put(DocumentPartType.PURPOSE_1_0, Collections.unmodifiableSet(purposeKeys));
 
         Set<String> statisticsKeys = new LinkedHashSet<>();
         statisticsKeys.add(VULNERABILITY_OVERVIEW_CHARTS_INTRO_ENABLED);
@@ -295,22 +295,22 @@ public final class PartPresetRegistry {
         statisticsKeys.add(VULNERABILITY_OVERVIEW_REPORT_DERIVED_INFO_KEY);
         statisticsKeys.add(VULNERABILITY_OVERVIEW_REPORT_DERIVED_STATUS);
         statisticsKeys.add(VULNERABILITY_OVERVIEW_REPORT_DERIVED_STATUS_KEY);
-        partScopedKeys.put(DocumentPartType.VULNERABILITY_STATISTICS_REPORT_1_0_0, Collections.unmodifiableSet(statisticsKeys));
+        partScopedKeys.put(DocumentPartType.VULNERABILITY_STATISTICS_REPORT_1_0, Collections.unmodifiableSet(statisticsKeys));
 
         Set<String> vulnerabilityHeaderKeys = new LinkedHashSet<>();
         vulnerabilityHeaderKeys.add(VULNERABILITY_HEADER_TITLE);
         vulnerabilityHeaderKeys.add(VULNERABILITY_HEADER_BODY);
         Set<String> immutableHeaderKeys = Collections.unmodifiableSet(vulnerabilityHeaderKeys);
-        partScopedKeys.put(DocumentPartType.VULNERABILITY_REPORT_1_0_0, immutableHeaderKeys);
-        partScopedKeys.put(DocumentPartType.EXPLOITABILITY_REPORT_1_0_0, immutableHeaderKeys);
+        partScopedKeys.put(DocumentPartType.VULNERABILITY_REPORT_1_0, immutableHeaderKeys);
+        partScopedKeys.put(DocumentPartType.EXPLOITABILITY_REPORT_1_0, immutableHeaderKeys);
 
         Set<String> customContentKeys = new LinkedHashSet<>();
         customContentKeys.add(CUSTOM_CONTENT_FILES);
-        partScopedKeys.put(DocumentPartType.CUSTOM_CONTENT_1_0_0, Collections.unmodifiableSet(customContentKeys));
+        partScopedKeys.put(DocumentPartType.CUSTOM_CONTENT_1_0, Collections.unmodifiableSet(customContentKeys));
 
         Set<String> noticeKeys = new LinkedHashSet<>();
         noticeKeys.add(NOTICE_PRIORITIZATION_ENABLED);
-        partScopedKeys.put(DocumentPartType.NOTICE_1_0_0, Collections.unmodifiableSet(noticeKeys));
+        partScopedKeys.put(DocumentPartType.NOTICE_1_0, Collections.unmodifiableSet(noticeKeys));
 
         PART_SCOPED_PARAM_KEYS = Collections.unmodifiableMap(partScopedKeys);
 
