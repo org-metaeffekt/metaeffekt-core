@@ -80,9 +80,9 @@ public final class PartPresetRegistry {
     public static final String VULNERABILITY_OVERVIEW_REPORT_DERIVED_STATUS = "vulnerability-overview.report.derived-status";
     public static final String VULNERABILITY_OVERVIEW_REPORT_DERIVED_STATUS_KEY = "vulnerability-overview.report.derived-status.key";
 
-    // VULNERABILITY_REPORT / EXPLOITABILITY_REPORT header parameter keys
-    public static final String VULNERABILITY_HEADER_TITLE = "vulnerability-header.title";
-    public static final String VULNERABILITY_HEADER_BODY = "vulnerability-header.body";
+    // Shared part-level chapter title/body override parameter keys
+    public static final String CHAPTER_TITLE = "chapter.title";
+    public static final String CHAPTER_BODY = "chapter.body";
 
     // NOTICE parameter keys
     public static final String NOTICE_PRIORITIZATION_ENABLED = "document.notice.prioritization.enabled";
@@ -253,6 +253,7 @@ public final class PartPresetRegistry {
 
         Map<DocumentPartType, Set<String>> partScopedKeys = new EnumMap<>(DocumentPartType.class);
         Set<String> contextKeys = new LinkedHashSet<>();
+        contextKeys.add(CHAPTER_TITLE);
         contextKeys.add(CONTEXT_INTRO);
         contextKeys.add(CONTEXT_INTRO_KEY);
         contextKeys.add(CONTEXT_METRICS_EPSS_ENABLED);
@@ -264,6 +265,7 @@ public final class PartPresetRegistry {
         partScopedKeys.put(DocumentPartType.CONTEXT_1_0, Collections.unmodifiableSet(contextKeys));
 
         Set<String> purposeKeys = new LinkedHashSet<>();
+        purposeKeys.add(CHAPTER_TITLE);
         purposeKeys.add(PURPOSE_INTRO);
         purposeKeys.add(PURPOSE_INTRO_KEY);
         purposeKeys.add(PURPOSE_SUBCOMPONENT_ENABLED);
@@ -271,7 +273,12 @@ public final class PartPresetRegistry {
         purposeKeys.add(PURPOSE_EXTERNAL_DATA_ENABLED);
         partScopedKeys.put(DocumentPartType.PURPOSE_1_0, Collections.unmodifiableSet(purposeKeys));
 
+        Set<String> annexAndLicenseKeys = Collections.unmodifiableSet(new LinkedHashSet<>(Collections.singletonList(CHAPTER_TITLE)));
+        partScopedKeys.put(DocumentPartType.ANNEX_1_0, annexAndLicenseKeys);
+        partScopedKeys.put(DocumentPartType.LICENSE_DOCUMENTATION_1_0, annexAndLicenseKeys);
+
         Set<String> statisticsKeys = new LinkedHashSet<>();
+        statisticsKeys.add(CHAPTER_TITLE);
         statisticsKeys.add(VULNERABILITY_OVERVIEW_CHARTS_INTRO_ENABLED);
         statisticsKeys.add(VULNERABILITY_OVERVIEW_CHARTS_ENABLED);
         statisticsKeys.add(VULNERABILITY_OVERVIEW_CHARTS_BASED_ON_ENABLED);
@@ -297,10 +304,13 @@ public final class PartPresetRegistry {
         statisticsKeys.add(VULNERABILITY_OVERVIEW_REPORT_DERIVED_STATUS_KEY);
         partScopedKeys.put(DocumentPartType.VULNERABILITY_STATISTICS_REPORT_1_0, Collections.unmodifiableSet(statisticsKeys));
 
-        Set<String> vulnerabilityHeaderKeys = new LinkedHashSet<>();
-        vulnerabilityHeaderKeys.add(VULNERABILITY_HEADER_TITLE);
-        vulnerabilityHeaderKeys.add(VULNERABILITY_HEADER_BODY);
-        Set<String> immutableHeaderKeys = Collections.unmodifiableSet(vulnerabilityHeaderKeys);
+        Set<String> exploitabilityStatisticsKeys = Collections.unmodifiableSet(new LinkedHashSet<>(Collections.singletonList(CHAPTER_TITLE)));
+        partScopedKeys.put(DocumentPartType.EXPLOITABILITY_STATISTICS_REPORT_1_0, exploitabilityStatisticsKeys);
+
+        Set<String> chapterHeaderKeys = new LinkedHashSet<>();
+        chapterHeaderKeys.add(CHAPTER_TITLE);
+        chapterHeaderKeys.add(CHAPTER_BODY);
+        Set<String> immutableHeaderKeys = Collections.unmodifiableSet(chapterHeaderKeys);
         partScopedKeys.put(DocumentPartType.VULNERABILITY_REPORT_1_0, immutableHeaderKeys);
         partScopedKeys.put(DocumentPartType.EXPLOITABILITY_REPORT_1_0, immutableHeaderKeys);
 
