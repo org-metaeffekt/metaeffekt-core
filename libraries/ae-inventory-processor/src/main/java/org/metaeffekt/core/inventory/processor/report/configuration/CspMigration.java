@@ -33,6 +33,8 @@ public final class CspMigration {
     public final static String VERSION_1 = "1";
     public final static String VERSION_2 = "2";
 
+    private final static String V2_NO_MATCH_VALUE = "none";
+
     /**
      * Creates a security policy configuration using the latest version, upgrading any paths the provided policy contains.
      * Every version migration to the next is implemented separately, and called one after the other.<br>
@@ -144,12 +146,13 @@ public final class CspMigration {
                 case "includeVulnerabilitiesWithAdvisoryReviewStatus" -> putValueAtDotSeparatedPath(v2, "filter.vulnerability.advisory.reviewStatus", convertV1ListFilterToV2Criterion(key, value, CspMigration::isV1AllOrAnyKeyword, incompatibilities));
                 case "includeVulnerabilitiesWithAdvisoryProviders" -> putValueAtDotSeparatedPath(v2, "filter.vulnerability.advisory.providers", convertV1ListFilterToV2Criterion(key, value, CspMigration::isV1FullWildcardContentRef, incompatibilities));
                 case "includeAdvisoryProviders" -> {
-                    putValueAtDotSeparatedPath(v2, "enrichment.advisory.providers", value);
-                    putValueAtDotSeparatedPath(v2, "filter.advisory.providers", convertV1ListFilterToV2Criterion(key, value, CspMigration::isV1FullWildcardContentRef, incompatibilities));
+                    final Object providers = retainV1ContentRefEntries(value);
+                    putValueAtDotSeparatedPath(v2, "enrichment.advisory.providers", providers);
+                    putValueAtDotSeparatedPath(v2, "filter.advisory.providers", convertV1ListFilterToV2Criterion(key, providers, CspMigration::isV1FullWildcardContentRef, new JSONArray().put(new JSONObject().put("src", V2_NO_MATCH_VALUE).put("impl", V2_NO_MATCH_VALUE)), incompatibilities));
                 }
                 case "includeAdvisoryTypes" -> {
                     putValueAtDotSeparatedPath(v2, "enrichment.advisory.types", convertV1ListFilterToV2Criterion(key, value, CspMigration::isV1AllOrAnyKeyword, incompatibilities));
-                    putValueAtDotSeparatedPath(v2, "filter.advisory.types", convertV1ListFilterToV2Criterion(key, value, CspMigration::isV1AllOrAnyKeyword, incompatibilities));
+                    putValueAtDotSeparatedPath(v2, "filter.advisory.types", convertV1ListFilterToV2Criterion(key, value, CspMigration::isV1AllOrAnyKeyword, new JSONArray().put(V2_NO_MATCH_VALUE), incompatibilities));
                 }
 
                 case "vulnerabilityStatusDisplayMapperName" -> putValueAtDotSeparatedPath(v2, "report.vulnerabilityStatusMapper", value);
@@ -211,6 +214,21 @@ public final class CspMigration {
      * @return the version 2 criterion array, <code>null</code> as {@link JSONObject#NULL} if the version 1 value was <code>null</code>, or <code>null</code> if the value is incompatible and was dropped
      */
     private static Object convertV1ListFilterToV2Criterion(String v1Key, Object v1Value, Predicate<Object> isV1NoFilterEntry, List<String> incompatibilities) {
+        return convertV1ListFilterToV2Criterion(v1Key, v1Value, isV1NoFilterEntry, new JSONArray(), incompatibilities);
+    }
+
+    /**
+     * Converts a version 1 list filter into a version 2 criterion array, with an explicit result for an empty list.<br>
+     * Where version 1 hid everything for an empty list, the version 2 criterion for it must be one that matches nothing, as an empty version 2 criterion is inactive.
+     *
+     * @param v1Key             the version 1 key, used in recorded incompatibilities
+     * @param v1Value           the version 1 value, a JSON array, a string containing a JSON array or <code>null</code>
+     * @param isV1NoFilterEntry decides whether an entry meant "no filter" for this key in version 1
+     * @param emptyListResult   the version 2 criterion array an empty version 1 list is converted to
+     * @param incompatibilities the list to record a value to that is not a JSON array
+     * @return the version 2 criterion array, <code>null</code> as {@link JSONObject#NULL} if the version 1 value was <code>null</code>, or <code>null</code> if the value is incompatible and was dropped
+     */
+    private static Object convertV1ListFilterToV2Criterion(String v1Key, Object v1Value, Predicate<Object> isV1NoFilterEntry, JSONArray emptyListResult, List<String> incompatibilities) {
         if (JSONObject.NULL.equals(v1Value)) {
             return JSONObject.NULL;
         }
@@ -223,12 +241,43 @@ public final class CspMigration {
             return null;
         }
 
+        if (entries.isEmpty()) {
+            return emptyListResult;
+        }
+
         for (int i = 0; i < entries.length(); i++) {
             if (isV1NoFilterEntry.test(entries.get(i))) {
                 return new JSONArray();
             }
         }
         return entries;
+    }
+
+    /**
+     * Keeps only the object entries of a version 1 provider list, as version 1 ignored every entry that was not a <code>ContentRef</code> object.
+     *
+     * @param v1Value the version 1 value, a JSON array, a string containing a JSON array or <code>null</code>
+     * @return the object entries as a JSON array, or the value unchanged if it is <code>null</code> or not a JSON array
+     */
+    private static Object retainV1ContentRefEntries(Object v1Value) {
+        if (JSONObject.NULL.equals(v1Value)) {
+            return v1Value;
+        }
+
+        final JSONArray entries;
+        try {
+            entries = v1Value instanceof JSONArray array ? array : new JSONArray(String.valueOf(v1Value));
+        } catch (Exception e) {
+            return v1Value;
+        }
+
+        final JSONArray objectEntries = new JSONArray();
+        for (int i = 0; i < entries.length(); i++) {
+            if (entries.get(i) instanceof JSONObject) {
+                objectEntries.put(entries.get(i));
+            }
+        }
+        return objectEntries;
     }
 
     /**
@@ -246,7 +295,7 @@ public final class CspMigration {
      * Key detection is synchronized with <code>ContentRef</code>.
      *
      * @param entry an entry of a version 1 provider filter
-     * @return whether the entry is a <code>ContentRef</code> object matching every provider (<code>name</code> and <code>implementation</code> are <code>null</code> or <code>*</code>)
+     * @return whether the entry is a <code>ContentRef</code> object matching every provider (<code>name</code> and <code>implementation</code> are <code>null</code>, <code>*</code>, <code>all</code> or <code>any</code>, the latter two ignoring case)
      */
     private static boolean isV1FullWildcardContentRef(Object entry) {
         if (!(entry instanceof JSONObject ref)) {
@@ -255,14 +304,18 @@ public final class CspMigration {
 
         final String name = ObjectUtils.firstNonNull(
                 ref.optString("src", null),
-                ref.optString("sourceName", null),
+                ref.optString("source", null),
                 ref.has("implementation") ? ref.optString("name", null) : null);
         final String implementation = ObjectUtils.firstNonNull(
                 ref.optString("impl", null),
                 ref.optString("implementation", null),
                 ref.optString("sourceImplementation", null));
 
-        return (name == null || "*".equals(name)) && (implementation == null || "*".equals(implementation));
+        return isV1WildcardOrMissing(name) && isV1WildcardOrMissing(implementation);
+    }
+
+    private static boolean isV1WildcardOrMissing(String value) {
+        return value == null || "*".equals(value) || isV1AllOrAnyKeyword(value);
     }
 
     // SECTION: utilities

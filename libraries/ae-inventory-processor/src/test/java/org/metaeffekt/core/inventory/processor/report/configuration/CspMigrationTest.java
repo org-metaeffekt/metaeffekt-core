@@ -255,7 +255,11 @@ public class CspMigrationTest {
 
         final JSONObject fromEmpty = migrateSingleV1Key("includeAdvisoryProviders", new JSONArray());
         Assertions.assertEquals(List.of(), ((JSONArray) getValueAtDotSeparatedPath(fromEmpty, "enrichment.advisory.providers")).toList(), "an empty selection stays empty");
-        Assertions.assertEquals(List.of(), ((JSONArray) getValueAtDotSeparatedPath(fromEmpty, "filter.advisory.providers")).toList());
+        Assertions.assertEquals(List.of(new JSONObject().put("src", "none").put("impl", "none").toMap()), ((JSONArray) getValueAtDotSeparatedPath(fromEmpty, "filter.advisory.providers")).toList(), "an empty list hid every advisory, the filter matches nothing");
+
+        final JSONObject fromStringEntries = migrateSingleV1Key("includeAdvisoryProviders", new JSONArray().put("all"));
+        Assertions.assertEquals(List.of(), ((JSONArray) getValueAtDotSeparatedPath(fromStringEntries, "enrichment.advisory.providers")).toList(), "entries that are not objects were ignored");
+        Assertions.assertEquals(List.of(new JSONObject().put("src", "none").put("impl", "none").toMap()), ((JSONArray) getValueAtDotSeparatedPath(fromStringEntries, "filter.advisory.providers")).toList());
 
         final JSONObject fromSpecific = migrateSingleV1Key("includeAdvisoryProviders", new JSONArray().put(certFr));
         Assertions.assertEquals(List.of(certFr.toMap()), ((JSONArray) getValueAtDotSeparatedPath(fromSpecific, "enrichment.advisory.providers")).toList());
@@ -267,6 +271,10 @@ public class CspMigrationTest {
         final JSONObject fromAll = migrateSingleV1Key("includeAdvisoryTypes", new JSONArray().put("all"));
         Assertions.assertEquals(List.of(), ((JSONArray) getValueAtDotSeparatedPath(fromAll, "enrichment.advisory.types")).toList());
         Assertions.assertEquals(List.of(), ((JSONArray) getValueAtDotSeparatedPath(fromAll, "filter.advisory.types")).toList());
+
+        final JSONObject fromEmpty = migrateSingleV1Key("includeAdvisoryTypes", new JSONArray());
+        Assertions.assertEquals(List.of(), ((JSONArray) getValueAtDotSeparatedPath(fromEmpty, "enrichment.advisory.types")).toList(), "the enrichment queried all types");
+        Assertions.assertEquals(List.of("none"), ((JSONArray) getValueAtDotSeparatedPath(fromEmpty, "filter.advisory.types")).toList(), "an empty list hid every advisory, the filter matches nothing");
 
         final JSONObject fromSpecific = migrateSingleV1Key("includeAdvisoryTypes", new JSONArray().put("alert").put("notice"));
         Assertions.assertEquals(List.of("alert", "notice"), ((JSONArray) getValueAtDotSeparatedPath(fromSpecific, "enrichment.advisory.types")).toList());
