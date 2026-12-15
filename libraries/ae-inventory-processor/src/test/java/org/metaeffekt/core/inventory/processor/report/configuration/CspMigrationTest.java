@@ -250,8 +250,15 @@ public class CspMigrationTest {
         final JSONObject certFr = new JSONObject().put("src", "CERT_FR").put("impl", "*").put("st", "sa");
 
         final JSONObject fromWildcard = migrateSingleV1Key("includeAdvisoryProviders", new JSONArray().put(wildcard));
-        Assertions.assertEquals(List.of(wildcard.toMap()), ((JSONArray) getValueAtDotSeparatedPath(fromWildcard, "enrichment.advisory.providers")).toList(), "the selection keeps the wildcard");
+        Assertions.assertEquals(List.of("*"), ((JSONArray) getValueAtDotSeparatedPath(fromWildcard, "enrichment.advisory.providers")).toList(), "the selection selects every provider");
         Assertions.assertEquals(List.of(), ((JSONArray) getValueAtDotSeparatedPath(fromWildcard, "filter.advisory.providers")).toList(), "the filter is switched off");
+
+        final JSONObject fromAllKeyword = migrateSingleV1Key("includeAdvisoryProviders", new JSONArray().put(new JSONObject().put("name", "all").put("implementation", "all")));
+        Assertions.assertEquals(List.of("*"), ((JSONArray) getValueAtDotSeparatedPath(fromAllKeyword, "enrichment.advisory.providers")).toList());
+        Assertions.assertEquals(List.of(), ((JSONArray) getValueAtDotSeparatedPath(fromAllKeyword, "filter.advisory.providers")).toList());
+
+        final JSONObject fromWildcardAndSpecific = migrateSingleV1Key("includeAdvisoryProviders", new JSONArray().put(certFr).put(wildcard));
+        Assertions.assertEquals(List.of("*"), ((JSONArray) getValueAtDotSeparatedPath(fromWildcardAndSpecific, "enrichment.advisory.providers")).toList(), "the wildcard already selects everything");
 
         final JSONObject fromEmpty = migrateSingleV1Key("includeAdvisoryProviders", new JSONArray());
         Assertions.assertEquals(List.of(), ((JSONArray) getValueAtDotSeparatedPath(fromEmpty, "enrichment.advisory.providers")).toList(), "an empty selection stays empty");

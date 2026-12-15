@@ -23,6 +23,7 @@ import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.metaeffekt.core.inventory.processor.report.configuration.csp.FilterCriterion;
 
 import java.util.*;
 import java.util.function.Predicate;
@@ -147,7 +148,7 @@ public final class CspMigration {
                 case "includeVulnerabilitiesWithAdvisoryProviders" -> putValueAtDotSeparatedPath(v2, "filter.vulnerability.advisory.providers", convertV1ListFilterToV2Criterion(key, value, CspMigration::isV1FullWildcardContentRef, incompatibilities));
                 case "includeAdvisoryProviders" -> {
                     final Object providers = retainV1ContentRefEntries(value);
-                    putValueAtDotSeparatedPath(v2, "enrichment.advisory.providers", providers);
+                    putValueAtDotSeparatedPath(v2, "enrichment.advisory.providers", convertV1WildcardSelectionToV2(providers, CspMigration::isV1FullWildcardContentRef));
                     putValueAtDotSeparatedPath(v2, "filter.advisory.providers", convertV1ListFilterToV2Criterion(key, providers, CspMigration::isV1FullWildcardContentRef, new JSONArray().put(new JSONObject().put("src", V2_NO_MATCH_VALUE).put("impl", V2_NO_MATCH_VALUE)), incompatibilities));
                 }
                 case "includeAdvisoryTypes" -> {
@@ -251,6 +252,26 @@ public final class CspMigration {
             }
         }
         return entries;
+    }
+
+    /**
+     * Converts a version 1 list that selects entries into a version 2 selection.<br>
+     * Unlike a version 2 filter criterion, an empty selection selects nothing, so a list containing an entry that meant "everything" becomes <code>["*"]</code>.
+     * Any other list is taken over unchanged.
+     *
+     * @param v1Value         the version 1 value, usually a JSON array
+     * @param isV1AllEntry    decides whether an entry meant "everything" in version 1
+     * @return the version 2 selection, or the value unchanged if it is not a JSON array or contains no such entry
+     */
+    private static Object convertV1WildcardSelectionToV2(Object v1Value, Predicate<Object> isV1AllEntry) {
+        if (v1Value instanceof JSONArray entries) {
+            for (int i = 0; i < entries.length(); i++) {
+                if (isV1AllEntry.test(entries.get(i))) {
+                    return new JSONArray().put(FilterCriterion.WILDCARD);
+                }
+            }
+        }
+        return v1Value;
     }
 
     /**
