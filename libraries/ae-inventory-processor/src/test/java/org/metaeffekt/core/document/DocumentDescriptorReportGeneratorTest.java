@@ -22,6 +22,7 @@ import org.metaeffekt.core.document.model.DocumentDescriptor;
 import org.metaeffekt.core.document.model.DocumentPart;
 import org.metaeffekt.core.document.model.DocumentPartType;
 import org.metaeffekt.core.document.model.DocumentType;
+import org.metaeffekt.core.document.report.DocumentDescriptorReport;
 import org.metaeffekt.core.document.report.DocumentDescriptorReportGenerator;
 import org.metaeffekt.core.inventory.processor.model.Inventory;
 import org.metaeffekt.core.inventory.processor.model.InventoryContext;
@@ -440,6 +441,101 @@ public class DocumentDescriptorReportGeneratorTest {
         documentDescriptorReportGenerator.generate(vulnDocOnlyAnnex);
         assertFalse(new File(targetVulnDocOnlyAnnex, "resources/svg/labels").exists(),
                 "Labels should not be generated when no part requires assessment labels");
+    }
+
+    @Test
+    public void testRootBookMapDefaultsAndParameters() throws IOException {
+        // 1. Default behavior: static filename document.ditamap, TOC enabled, glossary enabled with language interpolation
+        File targetDefault = new File("target/test-document-descriptor-report-generator/root-bookmap-default");
+        DocumentDescriptor defaultDescriptor = new DocumentDescriptor();
+        defaultDescriptor.setIdentifier("my-report-01");
+        defaultDescriptor.setLanguage("en");
+        defaultDescriptor.setTargetDocumentDir(targetDefault);
+        defaultDescriptor.setParams(new HashMap<>(documentDescriptor.getParams()));
+        defaultDescriptor.setDocumentParts(Collections.singletonList(
+                new DocumentPart("annex", inventoryContexts, DocumentPartType.ANNEX_1_0_0, Collections.emptyMap())));
+
+        documentDescriptorReportGenerator.generate(defaultDescriptor);
+
+        File rootBookMap = new File(targetDefault, DocumentDescriptorReport.ROOT_BOOKMAP_FILENAME);
+        assertTrue(rootBookMap.exists(), "Expected root bookmap document.ditamap to exist");
+        String defaultXml = FileUtils.readFileToString(rootBookMap, StandardCharsets.UTF_8);
+
+        assertTrue(defaultXml.contains("<bookmap id=\"document\" xml:lang=\"en\">"));
+        assertTrue(defaultXml.contains("<ph>${product.name} ${product.version}</ph>"));
+        assertTrue(defaultXml.contains("<category>${document.name}</category>"));
+        assertTrue(defaultXml.contains("<bookpartno>${document.id}</bookpartno>"));
+        assertTrue(defaultXml.contains("<year>${document.copyright.year}</year>"));
+        assertTrue(defaultXml.contains("<organization>${organization.name}</organization>"));
+        assertTrue(defaultXml.contains("<frontmatter>"));
+        assertTrue(defaultXml.contains("<toc/>"));
+        assertTrue(defaultXml.contains("<topicref href=\"map_my-report-01-document.ditamap\" format=\"ditamap\" />"));
+        assertTrue(defaultXml.contains("<backmatter>"));
+        assertTrue(defaultXml.contains("<topicref format=\"ditamap\" href=\"glossary/en/gmap_glossary.ditamap\" />"));
+
+        // Verify ordering: title -> bookmeta -> frontmatter -> document ditamap -> backmatter
+        int titleIdx = defaultXml.indexOf("<title>");
+        int bookmetaIdx = defaultXml.indexOf("<bookmeta>");
+        int frontmatterIdx = defaultXml.indexOf("<frontmatter>");
+        int docRefIdx = defaultXml.indexOf("map_my-report-01-document.ditamap");
+        int backmatterIdx = defaultXml.indexOf("<backmatter>");
+        assertTrue(titleIdx < bookmetaIdx && bookmetaIdx < frontmatterIdx
+                && frontmatterIdx < docRefIdx && docRefIdx < backmatterIdx);
+
+        // 2. German language + custom glossaryPath with ${language} placeholder + explicit metadata params
+        File targetCustom = new File("target/test-document-descriptor-report-generator/root-bookmap-custom");
+        Map<String, String> customParams = new HashMap<>(documentDescriptor.getParams());
+        customParams.put(DocumentDescriptorReport.PARAM_GLOSSARY_PATH, "custom/glossary/${language}/gmap_custom.ditamap");
+        customParams.put("product.name", "Widget & Co");
+        customParams.put("product.version", "2.1.0");
+        customParams.put("document.name", "Security Report");
+        customParams.put("document.id", "DOC-42");
+        customParams.put("document.copyright.year", "2026");
+        customParams.put("organization.name", "Example Org");
+
+        DocumentDescriptor customDescriptor = new DocumentDescriptor();
+        customDescriptor.setIdentifier("de-report");
+        customDescriptor.setLanguage("de");
+        customDescriptor.setTargetDocumentDir(targetCustom);
+        customDescriptor.setParams(customParams);
+        customDescriptor.setDocumentParts(Collections.singletonList(
+                new DocumentPart("annex", inventoryContexts, DocumentPartType.ANNEX_1_0_0, Collections.emptyMap())));
+
+        documentDescriptorReportGenerator.generate(customDescriptor);
+
+        String customXml = FileUtils.readFileToString(
+                new File(targetCustom, DocumentDescriptorReport.ROOT_BOOKMAP_FILENAME), StandardCharsets.UTF_8);
+        assertTrue(customXml.contains("<bookmap id=\"document\" xml:lang=\"de\">"));
+        assertTrue(customXml.contains("<ph>Widget &amp; Co 2.1.0</ph>"));
+        assertTrue(customXml.contains("<category>Security Report</category>"));
+        assertTrue(customXml.contains("<bookpartno>DOC-42</bookpartno>"));
+        assertTrue(customXml.contains("<year>2026</year>"));
+        assertTrue(customXml.contains("<organization>Example Org</organization>"));
+        assertTrue(customXml.contains("<topicref format=\"ditamap\" href=\"custom/glossary/de/gmap_custom.ditamap\" />"));
+
+        // 3. Disable both TOC and glossary via enableToc=false and enableGlossary=false
+        File targetDisabled = new File("target/test-document-descriptor-report-generator/root-bookmap-disabled");
+        Map<String, String> disabledParams = new HashMap<>(documentDescriptor.getParams());
+        disabledParams.put(DocumentDescriptorReport.PARAM_ENABLE_TOC, "false");
+        disabledParams.put(DocumentDescriptorReport.PARAM_ENABLE_GLOSSARY, "false");
+
+        DocumentDescriptor disabledDescriptor = new DocumentDescriptor();
+        disabledDescriptor.setIdentifier("minimal-doc");
+        disabledDescriptor.setLanguage("en");
+        disabledDescriptor.setTargetDocumentDir(targetDisabled);
+        disabledDescriptor.setParams(disabledParams);
+        disabledDescriptor.setDocumentParts(Collections.singletonList(
+                new DocumentPart("annex", inventoryContexts, DocumentPartType.ANNEX_1_0_0, Collections.emptyMap())));
+
+        documentDescriptorReportGenerator.generate(disabledDescriptor);
+
+        String disabledXml = FileUtils.readFileToString(
+                new File(targetDisabled, DocumentDescriptorReport.ROOT_BOOKMAP_FILENAME), StandardCharsets.UTF_8);
+        assertFalse(disabledXml.contains("<frontmatter>"), "Frontmatter should be omitted when enableToc=false");
+        assertFalse(disabledXml.contains("<toc/>"), "TOC should be omitted when enableToc=false");
+        assertFalse(disabledXml.contains("<backmatter>"), "Backmatter should be omitted when enableGlossary=false");
+        assertFalse(disabledXml.contains("<glossarylist>"), "Glossary should be omitted when enableGlossary=false");
+        assertTrue(disabledXml.contains("<topicref href=\"map_minimal-doc-document.ditamap\" format=\"ditamap\" />"));
     }
 
 

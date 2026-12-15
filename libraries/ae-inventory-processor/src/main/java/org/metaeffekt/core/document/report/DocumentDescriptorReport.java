@@ -18,6 +18,7 @@ package org.metaeffekt.core.document.report;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.text.StringEscapeUtils;
 import org.apache.velocity.Template;
 import org.apache.velocity.VelocityContext;
 import org.apache.velocity.app.Velocity;
@@ -71,6 +72,12 @@ public class DocumentDescriptorReport {
     private static final String TEMPLATES_BOOKMAPS_BASE_DIR = TEMPLATES_BASE_DIR + SEPARATOR_SLASH + "bookmaps";
 
     public static final String TEMPLATE_GROUP_DOCUMENT_BOOKMAP = "document-bookmap";
+    public static final String TEMPLATE_GROUP_ROOT_BOOKMAP = "root-bookmap";
+    public static final String ROOT_BOOKMAP_FILENAME = "document.ditamap";
+    public static final String PARAM_ENABLE_TOC = "enableToc";
+    public static final String PARAM_ENABLE_GLOSSARY = "enableGlossary";
+    public static final String PARAM_GLOSSARY_PATH = "glossaryPath";
+    public static final String DEFAULT_GLOSSARY_PATH_TEMPLATE = "glossary/${language}/gmap_glossary.ditamap";
     public static final String TEMPLATE_GROUP_CONTEXT_BOOKMAP = "context-bookmap";
     public static final String TEMPLATE_GROUP_PURPOSE_BOOKMAP = "purpose-bookmap";
     public static final String TEMPLATE_GROUP_ANNEX_BOOKMAP = "annex-bookmap";
@@ -211,6 +218,79 @@ public class DocumentDescriptorReport {
                 templateResourcePath,
                 targetFile,
                 extraContext);
+    }
+
+    /**
+     * Creates the top-level static root bookmap ({@value #ROOT_BOOKMAP_FILENAME}) in {@link #targetReportDir} that
+     * embeds {@code map_<documentIdentifier>-document.ditamap} into a complete DITA bookmap structure with title,
+     * bookmeta, optional frontmatter/TOC, and optional backmatter/glossary.
+     *
+     * @param documentDescriptor the descriptor containing document-specific information for report generation
+     * @throws IOException if there is an error reading or writing report files
+     */
+    protected void createRootBookMap(DocumentDescriptor documentDescriptor) throws IOException {
+        final Map<String, String> docParams = documentDescriptor.getParams();
+
+        String documentLanguage = documentDescriptor.getLanguage();
+        if (documentLanguage == null || documentLanguage.trim().isEmpty()) {
+            documentLanguage = "en";
+        } else {
+            documentLanguage = documentLanguage.trim();
+        }
+
+        final boolean enableToc = parseBooleanParam(docParams, PARAM_ENABLE_TOC, true);
+        final boolean enableGlossary = parseBooleanParam(docParams, PARAM_ENABLE_GLOSSARY, true);
+
+        final String rawGlossaryPath = (docParams != null) ? docParams.get(PARAM_GLOSSARY_PATH) : null;
+        final String glossaryPathTemplate = (rawGlossaryPath != null && !rawGlossaryPath.trim().isEmpty())
+                ? rawGlossaryPath.trim()
+                : DEFAULT_GLOSSARY_PATH_TEMPLATE;
+        final String resolvedGlossaryPath = glossaryPathTemplate.replace("${language}", documentLanguage);
+
+        final String documentBookMapHref = "map_" + documentDescriptor.getIdentifier() + "-document.ditamap";
+        final String templateResourcePath = TEMPLATES_BOOKMAPS_BASE_DIR + SEPARATOR_SLASH
+                + TEMPLATE_GROUP_ROOT_BOOKMAP + SEPARATOR_SLASH + ROOT_BOOKMAP_FILENAME + ".vt";
+        final File targetFile = new File(this.targetReportDir, ROOT_BOOKMAP_FILENAME);
+
+        log.info("Producing Dita for template [{}]", templateResourcePath);
+
+        final Map<String, Object> extraContext = new HashMap<>();
+        extraContext.put("documentLanguage", StringEscapeUtils.escapeXml10(documentLanguage));
+        extraContext.put("productName", resolveMetadataParam(docParams, "product.name"));
+        extraContext.put("productVersion", resolveMetadataParam(docParams, "product.version"));
+        extraContext.put("documentName", resolveMetadataParam(docParams, "document.name"));
+        extraContext.put("documentId", resolveMetadataParam(docParams, "document.id"));
+        extraContext.put("documentCopyrightYear", resolveMetadataParam(docParams, "document.copyright.year"));
+        extraContext.put("organizationName", resolveMetadataParam(docParams, "organization.name"));
+        extraContext.put("enableToc", enableToc);
+        extraContext.put("enableGlossary", enableGlossary);
+        extraContext.put("documentBookMapHref", StringEscapeUtils.escapeXml10(documentBookMapHref));
+        extraContext.put("glossaryPath", StringEscapeUtils.escapeXml10(resolvedGlossaryPath));
+
+        produceDita(documentDescriptor,
+                null,
+                new DocumentDescriptorReportAdapters(),
+                templateResourcePath,
+                targetFile,
+                extraContext);
+    }
+
+    private static boolean parseBooleanParam(Map<String, String> params, String key, boolean defaultValue) {
+        if (params == null) {
+            return defaultValue;
+        }
+        final String value = params.get(key);
+        if (value == null || value.trim().isEmpty()) {
+            return defaultValue;
+        }
+        return Boolean.parseBoolean(value.trim());
+    }
+
+    private static String resolveMetadataParam(Map<String, String> params, String key) {
+        if (params != null && params.get(key) != null) {
+            return StringEscapeUtils.escapeXml10(params.get(key));
+        }
+        return "${" + key + "}";
     }
 
     protected void createImprint(DocumentDescriptor documentDescriptor) throws IOException {

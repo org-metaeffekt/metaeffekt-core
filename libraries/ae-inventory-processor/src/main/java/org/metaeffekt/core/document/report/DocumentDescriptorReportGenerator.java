@@ -86,6 +86,7 @@ public class DocumentDescriptorReportGenerator {
         documentDescriptorReport.createPartBookMap(documentDescriptor);
         documentDescriptorReport.createIntermediateBookMaps(documentDescriptor);
         documentDescriptorReport.createDocumentBookMap(documentDescriptor);
+        documentDescriptorReport.createRootBookMap(documentDescriptor);
         documentDescriptorReport.createImprint(documentDescriptor);
     }
 
