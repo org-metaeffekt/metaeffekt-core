@@ -231,6 +231,7 @@ public class DocumentDescriptorReportGenerator {
                 reportContext.setDocumentPartId(documentPart.getIdentifier());
                 reportContext.setDocumentPartIds(partIdMap);
                 report.setReportContext(reportContext);
+                setPolicy(mergedParams, report, documentDescriptor);
                 report.setTargetReportDir(new File(new File(documentDescriptor.getTargetDocumentDir(), "parts"), documentPart.getIdentifier()));
 
                 if (!report.createReport()) {
