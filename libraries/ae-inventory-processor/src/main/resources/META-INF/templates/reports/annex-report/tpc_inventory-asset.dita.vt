@@ -3,13 +3,14 @@
 <topic id="tpc_asset-$reportContext.id" xmlns:ditaarch="http://dita.oasis-open.org/architecture/2005/">
 
     <!-- FIXME: streamline title generation with tpc_inventory-asset.dita.vt -->
+#set($chapterTitle = $configParams.getCustomParams().get("chapter.title"))
 #set($assetTitlePrefix = $utils.getText("inventory-report-bom.short.asset"))
 #if("$!inventoryReportAdapter.inventoryAssetPrefix" != "")
     #set($assetTitlePrefix = $inventoryReportAdapter.inventoryAssetPrefix)
 #elseif($inventoryReportAdapter.inventoryAssetPrefix == "")
     #set($assetTitlePrefix = "")
 #end
-    <title>$reportContext.combinedTitle($assetTitlePrefix, false)#if($reportContext && $reportContext.getReportInventoryVersion()) $report.xmlEscapeString($reportContext.getReportInventoryVersion())#end</title>
+    <title>#if($chapterTitle && !$chapterTitle.trim().isEmpty())$report.xmlEscapeString($chapterTitle.trim())#else$reportContext.combinedTitle($assetTitlePrefix, false)#if($reportContext && $reportContext.getReportInventoryVersion()) $report.xmlEscapeString($reportContext.getReportInventoryVersion())#end#end</title>
     <body>
     <p>
         $utils.getText("inventory-report-bom.asset")

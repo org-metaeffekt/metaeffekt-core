@@ -15,7 +15,11 @@
  */
 package org.metaeffekt.core.document.report;
 
+import org.apache.velocity.Template;
 import org.apache.velocity.VelocityContext;
+import org.apache.velocity.app.Velocity;
+import org.apache.velocity.app.VelocityEngine;
+import org.apache.velocity.runtime.resource.loader.ClasspathResourceLoader;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.metaeffekt.core.document.model.DocumentDescriptor;
@@ -27,7 +31,12 @@ import org.metaeffekt.core.inventory.processor.model.Artifact;
 import org.metaeffekt.core.inventory.processor.model.AssetMetaData;
 import org.metaeffekt.core.inventory.processor.model.Inventory;
 import org.metaeffekt.core.inventory.processor.model.InventoryContext;
+import org.metaeffekt.core.inventory.processor.report.InventoryReport;
+import org.metaeffekt.core.inventory.processor.report.ReportContext;
 import org.metaeffekt.core.inventory.processor.report.ReportUtils;
+import org.metaeffekt.core.inventory.processor.report.adapter.InventoryReportAdapter;
+import org.metaeffekt.core.inventory.processor.report.configuration.ReportConfigurationParameters;
+import org.metaeffekt.core.util.FileUtils;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
@@ -36,6 +45,7 @@ import org.w3c.dom.NodeList;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import java.io.File;
+import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -45,6 +55,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -630,36 +641,165 @@ public class PartPresetTest {
     }
 
     @Test
-    public void testVulnerabilityHeaderParamsScopedToPartsAndRejectedAtDocumentLevel() {
-        Map<String, String> partParams = new HashMap<>();
-        partParams.put(PartPresetRegistry.VULNERABILITY_HEADER_TITLE, "Vulnerability Report");
-        partParams.put(PartPresetRegistry.VULNERABILITY_HEADER_BODY, "<p>Paragraph 1.</p><p>Paragraph 2.</p>");
+    public void testChapterTitleAndBodyParamsScopedToPartsAndRejectedAtDocumentLevel() {
+        List<DocumentPartType> chapterTitleSupportedTypes = Arrays.asList(
+                DocumentPartType.CONTEXT_1_0,
+                DocumentPartType.PURPOSE_1_0,
+                DocumentPartType.ANNEX_1_0,
+                DocumentPartType.LICENSE_DOCUMENTATION_1_0,
+                DocumentPartType.VULNERABILITY_REPORT_1_0,
+                DocumentPartType.EXPLOITABILITY_REPORT_1_0,
+                DocumentPartType.VULNERABILITY_STATISTICS_REPORT_1_0,
+                DocumentPartType.EXPLOITABILITY_STATISTICS_REPORT_1_0
+        );
 
-        DocumentPart vulnPart = new DocumentPart("vuln", createInventoryContexts(), DocumentPartType.VULNERABILITY_REPORT_1_0, partParams, null, PartPresetRegistry.PRESET_STANDARD);
-        DocumentPart explPart = new DocumentPart("expl", createInventoryContexts(), DocumentPartType.EXPLOITABILITY_REPORT_1_0, partParams, null, PartPresetRegistry.PRESET_STANDARD);
-        DocumentDescriptor descriptor = createDescriptor(DocumentType.VULNERABILITY_REPORT, new HashMap<>(), vulnPart, explPart);
+        DocumentDescriptor descriptor = createDescriptor(null, new HashMap<>());
+        for (DocumentPartType type : chapterTitleSupportedTypes) {
+            Map<String, String> params = new HashMap<>();
+            params.put(PartPresetRegistry.CHAPTER_TITLE, "Custom Chapter for " + type.name());
+            List<InventoryContext> ctxs = type == DocumentPartType.CONTEXT_1_0 ? null : createInventoryContexts();
+            DocumentPart part = new DocumentPart("part-" + type.name(), ctxs, type, params);
+            part.validate();
+            Map<String, String> resolved = DocumentDescriptorReportGenerator.resolveEffectiveParams(part, descriptor);
+            assertEquals("Custom Chapter for " + type.name(), resolved.get(PartPresetRegistry.CHAPTER_TITLE));
+        }
 
-        Map<String, String> resolvedVuln = DocumentDescriptorReportGenerator.resolveEffectiveParams(vulnPart, descriptor);
-        assertEquals("Vulnerability Report", resolvedVuln.get(PartPresetRegistry.VULNERABILITY_HEADER_TITLE));
-        assertEquals("<p>Paragraph 1.</p><p>Paragraph 2.</p>", resolvedVuln.get(PartPresetRegistry.VULNERABILITY_HEADER_BODY));
+        // chapter.title must be rejected on non-chapter / ignored part types
+        Map<String, String> customContentParams = new HashMap<>();
+        customContentParams.put(PartPresetRegistry.CUSTOM_CONTENT_FILES, "[\"dita/custom.dita\"]");
+        customContentParams.put(PartPresetRegistry.CHAPTER_TITLE, "Not allowed on custom content");
+        DocumentPart customContentPart = new DocumentPart("custom", null, DocumentPartType.CUSTOM_CONTENT_1_0, customContentParams);
+        IllegalStateException exCustom = assertThrows(IllegalStateException.class, customContentPart::validate);
+        assertTrue(exCustom.getMessage().contains(PartPresetRegistry.CHAPTER_TITLE));
 
-        Map<String, String> resolvedExpl = DocumentDescriptorReportGenerator.resolveEffectiveParams(explPart, descriptor);
-        assertEquals("Vulnerability Report", resolvedExpl.get(PartPresetRegistry.VULNERABILITY_HEADER_TITLE));
-        assertEquals("<p>Paragraph 1.</p><p>Paragraph 2.</p>", resolvedExpl.get(PartPresetRegistry.VULNERABILITY_HEADER_BODY));
+        for (DocumentPartType disallowedType : Arrays.asList(
+                DocumentPartType.VULNERABILITY_SUMMARY_REPORT_1_0,
+                DocumentPartType.VULNERABILITY_SUMMARY_PART_1_0,
+                DocumentPartType.NOTICE_1_0,
+                DocumentPartType.INITIAL_LICENSE_DOCUMENTATION_1_0)) {
+            DocumentPart disallowedPart = new DocumentPart("disallowed-" + disallowedType.name(), createInventoryContexts(), disallowedType,
+                    Collections.singletonMap(PartPresetRegistry.CHAPTER_TITLE, "Not allowed"));
+            IllegalStateException exDisallowed = assertThrows(IllegalStateException.class, disallowedPart::validate);
+            assertTrue(exDisallowed.getMessage().contains(PartPresetRegistry.CHAPTER_TITLE));
+        }
 
-        Map<String, String> invalidTitleDocParams = new HashMap<>();
-        invalidTitleDocParams.put(PartPresetRegistry.VULNERABILITY_HEADER_TITLE, "Not allowed on document");
-        descriptor.setParams(invalidTitleDocParams);
-        IllegalStateException exTitle = assertThrows(IllegalStateException.class, descriptor::validate);
-        assertTrue(exTitle.getMessage().contains(PartPresetRegistry.VULNERABILITY_HEADER_TITLE));
-        assertTrue(exTitle.getMessage().contains("VULNERABILITY_REPORT"));
-        assertTrue(exTitle.getMessage().contains("EXPLOITABILITY_REPORT"));
+        // chapter.body allowed only on VULNERABILITY_REPORT and EXPLOITABILITY_REPORT
+        Map<String, String> headerParams = new HashMap<>();
+        headerParams.put(PartPresetRegistry.CHAPTER_TITLE, "Vulnerability Report");
+        headerParams.put(PartPresetRegistry.CHAPTER_BODY, "<p>Paragraph 1.</p><p>Paragraph 2.</p>");
 
-        Map<String, String> invalidBodyDocParams = new HashMap<>();
-        invalidBodyDocParams.put(PartPresetRegistry.VULNERABILITY_HEADER_BODY, "<p>Not allowed on document</p>");
-        descriptor.setParams(invalidBodyDocParams);
-        IllegalStateException exBody = assertThrows(IllegalStateException.class, descriptor::validate);
-        assertTrue(exBody.getMessage().contains(PartPresetRegistry.VULNERABILITY_HEADER_BODY));
+        DocumentPart vulnPart = new DocumentPart("vuln", createInventoryContexts(), DocumentPartType.VULNERABILITY_REPORT_1_0, headerParams, null, PartPresetRegistry.PRESET_STANDARD);
+        DocumentPart explPart = new DocumentPart("expl", createInventoryContexts(), DocumentPartType.EXPLOITABILITY_REPORT_1_0, headerParams, null, PartPresetRegistry.PRESET_STANDARD);
+        vulnPart.validate();
+        explPart.validate();
+        assertEquals("<p>Paragraph 1.</p><p>Paragraph 2.</p>", DocumentDescriptorReportGenerator.resolveEffectiveParams(vulnPart, descriptor).get(PartPresetRegistry.CHAPTER_BODY));
+        assertEquals("<p>Paragraph 1.</p><p>Paragraph 2.</p>", DocumentDescriptorReportGenerator.resolveEffectiveParams(explPart, descriptor).get(PartPresetRegistry.CHAPTER_BODY));
+
+        DocumentPart annexWithBody = new DocumentPart("annex-body", createInventoryContexts(), DocumentPartType.ANNEX_1_0,
+                Collections.singletonMap(PartPresetRegistry.CHAPTER_BODY, "<p>Not allowed on annex</p>"));
+        IllegalStateException exAnnexBody = assertThrows(IllegalStateException.class, annexWithBody::validate);
+        assertTrue(exAnnexBody.getMessage().contains(PartPresetRegistry.CHAPTER_BODY));
+
+        // Rejected at document level
+        DocumentDescriptor docDescriptor = createDescriptor(DocumentType.VULNERABILITY_REPORT, new HashMap<>(), vulnPart, explPart);
+        docDescriptor.setParams(Collections.singletonMap(PartPresetRegistry.CHAPTER_TITLE, "Not allowed on document"));
+        IllegalStateException exTitle = assertThrows(IllegalStateException.class, docDescriptor::validate);
+        assertTrue(exTitle.getMessage().contains(PartPresetRegistry.CHAPTER_TITLE));
+
+        docDescriptor.setParams(Collections.singletonMap(PartPresetRegistry.CHAPTER_BODY, "<p>Not allowed on document</p>"));
+        IllegalStateException exBody = assertThrows(IllegalStateException.class, docDescriptor::validate);
+        assertTrue(exBody.getMessage().contains(PartPresetRegistry.CHAPTER_BODY));
+    }
+
+    @Test
+    public void testStatisticsBookMapsWrapOverviewTopicsInChapter(@TempDir Path tempDir) throws Exception {
+        DocumentPart vulnStats = new DocumentPart("vuln-stats", createInventoryContexts(),
+                DocumentPartType.VULNERABILITY_STATISTICS_REPORT_1_0, Collections.emptyMap(), null, PartPresetRegistry.PRESET_VULNERABILITY);
+        DocumentPart explStats = new DocumentPart("expl-stats", createInventoryContexts(),
+                DocumentPartType.EXPLOITABILITY_STATISTICS_REPORT_1_0, Collections.emptyMap());
+
+        DocumentDescriptor descriptor = createDescriptor(null, new HashMap<>(), vulnStats, explStats);
+        descriptor.setTargetDocumentDir(tempDir.toFile());
+
+        DocumentDescriptorReport report = new DocumentDescriptorReport();
+        report.setTargetReportDir(tempDir.toFile());
+        report.createPartBookMap(descriptor);
+
+        assertEquals(Collections.singletonList("chapter:tpc_vulnerability-overview.dita"),
+                collectElementHrefs(parseBookMapXml(tempDir.resolve("parts/vuln-stats/map_vuln-stats.ditamap").toFile()).getDocumentElement()));
+        assertEquals(Collections.singletonList("chapter:tpc_exploitability-overview.dita"),
+                collectElementHrefs(parseBookMapXml(tempDir.resolve("parts/expl-stats/map_expl-stats.ditamap").toFile()).getDocumentElement()));
+    }
+
+    @Test
+    public void testChapterTitleAndBodyTemplateRenderingWithXmlEscapingAndBlankFallback() {
+        // 1. tpc_inventory-vulnerability-header.dita.vt (chapter.title + chapter.body + XML escaping + blank fallback)
+        Map<String, String> customParams = new HashMap<>();
+        customParams.put(PartPresetRegistry.CHAPTER_TITLE, "  Risks & <Details>  ");
+        customParams.put(PartPresetRegistry.CHAPTER_BODY, "<p>Custom intro paragraph.</p>");
+        String headerCustom = renderTemplate("/META-INF/templates/reports/vulnerability-report/tpc_inventory-vulnerability-header.dita.vt", customParams);
+        assertTrue(headerCustom.contains("<title>Risks &amp; &lt;Details&gt;</title>"), headerCustom);
+        assertTrue(headerCustom.contains("<p>Custom intro paragraph.</p>"), headerCustom);
+
+        Map<String, String> blankParams = new HashMap<>();
+        blankParams.put(PartPresetRegistry.CHAPTER_TITLE, "   ");
+        blankParams.put(PartPresetRegistry.CHAPTER_BODY, "   ");
+        String headerDefault = renderTemplate("/META-INF/templates/reports/vulnerability-report/tpc_inventory-vulnerability-header.dita.vt", blankParams);
+        assertTrue(headerDefault.contains("<title>TestAsset Vulnerabilities</title>"), headerDefault);
+        assertFalse(headerDefault.contains("Custom intro paragraph."), headerDefault);
+
+        // 2. tpc_inventory-asset.dita.vt (ANNEX / LICENSE_DOCUMENTATION)
+        String assetCustom = renderTemplate("/META-INF/templates/reports/annex-report/tpc_inventory-asset.dita.vt",
+                Collections.singletonMap(PartPresetRegistry.CHAPTER_TITLE, "Software & Licenses"));
+        assertTrue(assetCustom.contains("<title>Software &amp; Licenses</title>"), assetCustom);
+
+        String assetDefault = renderTemplate("/META-INF/templates/reports/annex-report/tpc_inventory-asset.dita.vt",
+                Collections.singletonMap(PartPresetRegistry.CHAPTER_TITLE, "  "));
+        assertTrue(assetDefault.contains("<title>Asset TestAsset</title>"), assetDefault);
+
+        // 3. tpc_context.dita.vt
+        Map<String, String> contextParams = new HashMap<>(PartPresetRegistry.getBaseDefaults(DocumentPartType.CONTEXT_1_0));
+        contextParams.put(PartPresetRegistry.CHAPTER_TITLE, "Scope & Methodology");
+        String contextCustom = renderTemplate("/META-INF/templates/context/tpc_context.dita.vt", contextParams);
+        assertTrue(contextCustom.contains("<title>Scope &amp; Methodology</title>"), contextCustom);
+
+        contextParams.put(PartPresetRegistry.CHAPTER_TITLE, "  ");
+        String contextDefault = renderTemplate("/META-INF/templates/context/tpc_context.dita.vt", contextParams);
+        assertTrue(contextDefault.contains("<title>Context</title>"), contextDefault);
+    }
+
+    private String renderTemplate(String templatePath, Map<String, String> customParams) {
+        Properties properties = new Properties();
+        properties.put(Velocity.RESOURCE_LOADERS, "class");
+        properties.put("resource.loader.class.class", ClasspathResourceLoader.class.getName());
+        properties.put(Velocity.INPUT_ENCODING, FileUtils.ENCODING_UTF_8);
+        properties.put("directive.set.null.allowed", true);
+
+        VelocityEngine engine = new VelocityEngine(properties);
+        Template template = engine.getTemplate(templatePath);
+
+        ReportConfigurationParameters configParams = ReportConfigurationParameters.builder()
+                .language("en")
+                .customParams(customParams)
+                .build();
+        InventoryReport inventoryReport = new InventoryReport(configParams);
+        ReportContext reportContext = new ReportContext("inv", "TestAsset", "TestAsset");
+        Inventory inventory = new Inventory();
+
+        VelocityContext context = new VelocityContext();
+        ReportUtils utils = new ReportUtils();
+        utils.setLang("en");
+        utils.setContext(context);
+
+        context.put("configParams", configParams);
+        context.put("report", inventoryReport);
+        context.put("reportContext", reportContext);
+        context.put("inventoryReportAdapter", new InventoryReportAdapter(inventory));
+        context.put("utils", utils);
+
+        StringWriter sw = new StringWriter();
+        template.merge(context, sw);
+        return sw.toString();
     }
 
     @Test
