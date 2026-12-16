@@ -77,6 +77,7 @@ public abstract class InventoryUtils {
             aggregateInventory.inheritComponentPatterns(inventory, true);
             aggregateInventory.inheritVulnerabilityMetaData(inventory, true);
             aggregateInventory.inheritCertMetaData(inventory, true);
+            aggregateInventory.inheritThreatMetaData(inventory, true);
             aggregateInventory.inheritAssetMetaData(inventory, true);
             aggregateInventory.inheritInventoryInfo(inventory, true);
         }
