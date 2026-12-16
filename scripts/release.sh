@@ -1,7 +1,7 @@
 echo BUILDING RELEASE version: $1, jira: $2
 set -e
 
-export CORE_BRANCH_VERSION=HEAD-SNAPSHOT
+export CORE_BRANCH_VERSION=0.160-SNAPSHOT
 
 if [ -z "$1" ]; then
   echo "Missing parameter: Provide the version of the release as first parameter."
@@ -14,7 +14,7 @@ if [ -z "$2" ]; then
 fi
 
 # update version; version_last points to latest patch or latest minor.patch release
-mvn pre-clean -Pupdate-versions,dev -Dae.core.version=$1 -N -Dae.core.version_last=0.157.2
+mvn pre-clean -Pupdate-versions,dev -Dae.core.version=$1 -N -Dae.core.version_last=0.160.0
 
 # commit version update (and other changes)
 git add . || true
