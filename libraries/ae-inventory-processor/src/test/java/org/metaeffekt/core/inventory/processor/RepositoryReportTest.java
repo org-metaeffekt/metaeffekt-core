@@ -26,6 +26,7 @@ import org.metaeffekt.core.inventory.processor.reader.InventoryReader;
 import org.metaeffekt.core.inventory.processor.report.InventoryReport;
 import org.metaeffekt.core.inventory.processor.report.ReportContext;
 import org.metaeffekt.core.inventory.processor.report.configuration.CentralSecurityPolicyConfiguration;
+import org.metaeffekt.core.inventory.processor.report.configuration.csp.CspReportConfiguration;
 import org.metaeffekt.core.inventory.processor.report.configuration.ReportConfigurationParameters;
 import org.metaeffekt.core.inventory.processor.writer.InventoryWriter;
 import org.metaeffekt.core.util.FileUtils;
@@ -33,7 +34,6 @@ import org.springframework.util.AntPathMatcher;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -137,7 +137,7 @@ public class RepositoryReportTest {
                 .inventoryVulnerabilityReportEnabled(false)
                 .inventoryVulnerabilityStatisticsReportEnabled(false)
                 .inventoryVulnerabilityReportSummaryEnabled(false)
-                .reportLanguage("de")
+                .language("de")
                 .failOnUnknown(false)
                 .failOnUnknownVersion(false)
                 .build());
@@ -210,7 +210,7 @@ public class RepositoryReportTest {
         String inventoryIncludes = INVENTORY_INCLUDES;
 
         InventoryReport report = new InventoryReport(ReportConfigurationParameters.builder()
-                .reportLanguage("en")
+                .language("en")
                 .failOnMissingLicense(false)
                 .failOnUnknown(false)
                 .failOnUnknownVersion(false)
@@ -299,11 +299,11 @@ public class RepositoryReportTest {
 
         report.setTargetReportDir(new File(reportTarget, "report"));
 
-        report.getSecurityPolicy()
-                .setInsignificantThreshold(7)
-                .setIncludeScoreThreshold(0)
-                .setIncludeAdvisoryTypes(Arrays.asList("alert", "notice"))
-                .setVulnerabilityStatusDisplayMapper(CentralSecurityPolicyConfiguration.VULNERABILITY_STATUS_DISPLAY_MAPPER_ABSTRACTED);
+        final CentralSecurityPolicyConfiguration securityPolicy = report.getSecurityPolicy();
+        securityPolicy.getAssessment().setInsignificantThreshold(7);
+        securityPolicy.getFilter().getVulnerability().setCvssScore("[{\"min\": 0}]");
+        securityPolicy.getFilter().getAdvisory().setTypes("[\"alert\", \"notice\"]");
+        securityPolicy.getReport().setVulnerabilityStatusMapper(CspReportConfiguration.VULNERABILITY_STATUS_DISPLAY_MAPPER_ABSTRACTED);
 
         reportTarget.mkdirs();
 
@@ -323,7 +323,7 @@ public class RepositoryReportTest {
         final File reportDir = new File("<target>");
 
         InventoryReport report = new InventoryReport(ReportConfigurationParameters.builder()
-                .reportLanguage("en")
+                .language("en")
                 .inventoryVulnerabilityStatisticsReportEnabled(true)
                 .inventoryVulnerabilityReportSummaryEnabled(true)
                 .inventoryVulnerabilityReportEnabled(true)

@@ -1,0 +1,34 @@
+#macro(renderTopicNode $node $indent $inventoryReportProperties $isSingleArtifactType)
+    #set($includeNode = true)
+    #if($node.requiredPropertySwitch)
+        #if(!$inventoryReportProperties || $inventoryReportProperties.getProperty($node.requiredPropertySwitch) !=
+            "true")
+            #set($includeNode = false)
+        #end
+    #end
+    #if($includeNode)
+        #if($node.unwrapIfSingleArtifactType && $isSingleArtifactType)
+            #foreach($child in $node.children)
+                #renderTopicNode($child $indent $inventoryReportProperties $isSingleArtifactType)
+            #end
+        #else
+            #if($node.children.isEmpty())
+                #if($node.href)
+                    ${indent}<${node.elementName} href="${node.href}" />
+                #else
+                    ${indent}<${node.elementName} />
+                #end
+            #else
+                #if($node.href)
+                    ${indent}<${node.elementName} href="${node.href}">
+                #else
+                    ${indent}<${node.elementName}>
+                #end
+                #foreach($child in $node.children)
+                    #renderTopicNode($child "${indent}    " $inventoryReportProperties $isSingleArtifactType)
+                #end
+                ${indent}</${node.elementName}>
+            #end
+        #end
+    #end
+#end

@@ -19,6 +19,7 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.metaeffekt.core.document.report.DocumentDescriptorReportGenerator;
+import org.metaeffekt.core.document.report.DocumentPartHandlerRegistry;
 import org.metaeffekt.core.inventory.processor.model.InventoryContext;
 
 import java.io.File;
@@ -52,8 +53,8 @@ public class DocumentDescriptor {
     private String identifier;
 
     /**
-     * Representation of each document type that we can report on, depending on the set documentType, different
-     * pre-requisites are checked.
+     * Optional document type retained for backwards compatibility. Report generation behavior is driven by the
+     * configured {@link #documentParts} rather than {@code documentType}.
      */
     private DocumentType documentType;
 
@@ -92,10 +93,6 @@ public class DocumentDescriptor {
         if (documentParts == null) {
             throw new IllegalStateException("The parts of a document must be specified.");
         }
-        // check if document type is set
-        if (documentType == null) {
-            throw new IllegalStateException("The document type must be specified.");
-        }
         // check if the targetReportDir is set
         if (targetDocumentDir == null) {
             throw new IllegalStateException("The target report directory must be specified.");
@@ -106,22 +103,17 @@ public class DocumentDescriptor {
             throw new IllegalStateException("The target report directory must be a directory.");
         }
 
-        // Validation for unique InventoryContexts within the same DocumentPartType
-        Map<DocumentPartType, Set<String>> typeToInventoryContextIds = new HashMap<>();
+        // ensure part-scoped parameters are not configured at document level
+        PartPresetRegistry.validateDocumentLevelParams(params);
+
+        // Validation for unique InventoryContexts within the same DocumentPartFamily
+        Map<DocumentPartFamily, Set<String>> familyToInventoryContextIds = new EnumMap<>(DocumentPartFamily.class);
 
         for (DocumentPart part : documentParts) {
             part.validate();
 
             DocumentPartType type = part.getDocumentPartType();
-            if (type == DocumentPartType.CUSTOM_CONTENT && part.getFiles() != null) {
-                for (String filePath : part.getFiles()) {
-                    String resolvedPath = DocumentDescriptorReportGenerator.resolveAgainstBasePath(filePath, basePath);
-                    File resolvedFile = resolvedPath != null ? new File(resolvedPath) : null;
-                    if (resolvedFile == null || !resolvedFile.exists() || !resolvedFile.isFile()) {
-                        throw new IllegalStateException("Referenced custom content file does not exist: " + filePath);
-                    }
-                }
-            }
+            DocumentPartHandlerRegistry.getHandler(type).validateInDescriptor(part, this);
 
             if (part.getInventoryContexts() == null) {
                 continue;
@@ -131,12 +123,13 @@ public class DocumentDescriptor {
                     .map(InventoryContext::getIdentifier)
                     .collect(Collectors.toSet());
 
-            typeToInventoryContextIds.putIfAbsent(type, new HashSet<>());
+            DocumentPartFamily family = type.getFamily();
+            familyToInventoryContextIds.putIfAbsent(family, new HashSet<>());
 
             // Check if any inventory context in the current list already exists in the map
             for (String inventoryContextId : inventoryContextIds) {
-                if (!typeToInventoryContextIds.get(type).add(inventoryContextId)) {
-                    throw new IllegalStateException("Duplicate InventoryContext detected for DocumentPartType: " + type);
+                if (!familyToInventoryContextIds.get(family).add(inventoryContextId)) {
+                    throw new IllegalStateException("Duplicate InventoryContext detected for DocumentPartFamily: " + family);
                 }
             }
         }

@@ -1,3 +1,7 @@
 {
-  "includeScoreThreshold": 5
+  "filter": {
+    "vulnerability": {
+      "cvssScore": [{"min": 5}]
+    }
+  }
 }

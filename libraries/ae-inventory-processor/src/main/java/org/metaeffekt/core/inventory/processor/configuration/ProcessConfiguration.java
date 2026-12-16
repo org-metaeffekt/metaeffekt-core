@@ -150,7 +150,7 @@ public abstract class ProcessConfiguration {
 
     /* CACHING */
 
-    protected <S, T> T accessCachedProperty(String propertyId, S external, Function<S, T> supplier) {
+    public <S, T> T accessCachedProperty(String propertyId, S external, Function<S, T> supplier) {
         if (cachedProperties.containsKey(propertyId) && Objects.equals(cachedProperties.get(propertyId).getLeft(), external)) {
             return (T) cachedProperties.get(propertyId).getRight();
         }
@@ -167,14 +167,27 @@ public abstract class ProcessConfiguration {
     /* PROPERTY ACCESS (GET / SET) */
 
     public Map<String, Object> getProperties() {
+        return this.collectProperties(true);
+    }
+
+    public Map<String, Object> getPropertiesWithoutMetadata() {
+        return this.collectProperties(false);
+    }
+
+    private Map<String, Object> collectProperties(boolean includeMetadata) {
         Class<?> currentClass = this.getClass();
 
         final LinkedHashMap<String, Object> properties = new LinkedHashMap<>();
-        properties.put("$type", currentClass.getSimpleName());
+        if (includeMetadata) {
+            properties.put("$type", currentClass.getSimpleName());
+        }
 
         while (currentClass != null && currentClass != Object.class) {
             for (Field field : currentClass.getDeclaredFields()) {
                 if (this.isExcluded(field)) {
+                    continue;
+                }
+                if (!includeMetadata && field.getDeclaringClass() == ProcessConfiguration.class && "id".equals(field.getName())) {
                     continue;
                 }
 
@@ -197,7 +210,7 @@ public abstract class ProcessConfiguration {
                                 (Class<? extends FieldConverter<Object, Object>>) configAnnotation.converter());
                         serializedValue = converter.serialize(rawValue);
                     } else {
-                        serializedValue = this.serialize(rawValue);
+                        serializedValue = this.serialize(rawValue, includeMetadata);
                     }
 
                     if (serializedValue != null) {
@@ -433,7 +446,7 @@ public abstract class ProcessConfiguration {
         throw new IllegalArgumentException("Unsupported deserialization conversion from [" + sourceType.getSimpleName() + "] to [" + targetType.getSimpleName() + "]: " + value);
     }
 
-    private Object serialize(Object value) {
+    private Object serialize(Object value, boolean includeMetadata) {
         if (value == null) {
             return null;
         }
@@ -442,16 +455,19 @@ public abstract class ProcessConfiguration {
 
         // sub-configurations
         if (value instanceof ProcessConfiguration) {
-            return ((ProcessConfiguration) value).getProperties();
+            if (includeMetadata) {
+                return ((ProcessConfiguration) value).getProperties();
+            }
+            return ((ProcessConfiguration) value).getPropertiesWithoutMetadata();
         }
 
         if (value instanceof Collection) {
             return ((Collection<?>) value).stream()
-                    .map(this::serialize)
+                    .map(item -> this.serialize(item, includeMetadata))
                     .collect(Collectors.toList());
         } else if (value instanceof Map) {
             final Map<Object, Object> targetMap = new LinkedHashMap<>();
-            ((Map<?, ?>) value).forEach((k, v) -> targetMap.put(serialize(k), serialize(v)));
+            ((Map<?, ?>) value).forEach((k, v) -> targetMap.put(this.serialize(k, includeMetadata), this.serialize(v, includeMetadata)));
             return targetMap;
         }
 

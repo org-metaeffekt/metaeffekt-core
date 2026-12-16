@@ -15,6 +15,9 @@
  */
 package org.metaeffekt.core.inventory.processor.configuration;
 
+import lombok.Getter;
+
+@Getter
 public class ProcessMisconfiguration {
     private final String field;
     private final String message;
@@ -22,14 +25,6 @@ public class ProcessMisconfiguration {
     public ProcessMisconfiguration(String field, String message) {
         this.field = field;
         this.message = message;
-    }
-
-    public String getField() {
-        return field;
-    }
-
-    public String getMessage() {
-        return message;
     }
 
     @Override

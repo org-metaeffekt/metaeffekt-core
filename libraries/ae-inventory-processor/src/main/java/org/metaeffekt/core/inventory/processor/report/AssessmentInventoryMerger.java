@@ -24,6 +24,7 @@ import org.metaeffekt.core.inventory.processor.model.AssetMetaData;
 import org.metaeffekt.core.inventory.processor.model.Inventory;
 import org.metaeffekt.core.inventory.processor.model.InventoryInfo;
 import org.metaeffekt.core.inventory.processor.reader.InventoryReader;
+import org.metaeffekt.core.inventory.processor.report.configuration.csp.ContentFilterRemovalRecord;
 import org.metaeffekt.core.inventory.processor.tracker.ProcessorTimeTracker;
 import org.metaeffekt.core.inventory.processor.writer.InventoryWriter;
 import org.metaeffekt.core.util.FileUtils;
@@ -44,6 +45,11 @@ public class AssessmentInventoryMerger {
      * Mirrors {@code VulnerabilityContextInventory.INVENTORY_INFO_NAMESPACE_VCI_PREFIX} from ae-artifact-analysis.
      */
     private static final String VCI_INVENTORY_INFO_NAMESPACE = "vulnerability-context-inventory";
+
+    /**
+     * Mirrors {@code InventoryEnrichmentPipeline.INVENTORY_INFO_KEY_INVENTORY_ENRICHMENT}.
+     */
+    private static final String INVENTORY_ENRICHMENT_INVENTORY_INFO_NAMESPACE = "inventory-enrichment";
 
     private List<File> inputInventoryFiles;
     private List<Inventory> inputInventories;
@@ -108,6 +114,13 @@ public class AssessmentInventoryMerger {
             if (vciInventoryInfo != null) {
                 final InventoryInfo renamedVciInventoryInfo = new InventoryInfo(vciInventoryInfo);
                 renamedVciInventoryInfo.set(InventoryInfo.Attribute.ID, VCI_INVENTORY_INFO_NAMESPACE + "-" + localUniqueAssessmentId);
+
+                // ContentFilter: the vulnerability removal records have to update their context name as well.
+                //                there should realistically only be one for a given context, unless the filtering has run multiple times.
+                final List<ContentFilterRemovalRecord> removalRecords = ContentFilterRemovalRecord.readFromInventoryInfo(renamedVciInventoryInfo);
+                removalRecords.forEach(removalRecord -> removalRecord.setContext(localUniqueAssessmentId));
+                ContentFilterRemovalRecord.writeToInventoryInfo(renamedVciInventoryInfo, removalRecords);
+
                 outputInventory.getInventoryInfo().add(renamedVciInventoryInfo);
             }
 
@@ -149,6 +162,18 @@ public class AssessmentInventoryMerger {
         }
         if (!timeTrackers.isEmpty()) {
             ProcessorTimeTracker.merge(outputInventory, timeTrackers);
+        }
+
+        // ContentFilter: the advisory removal records must be concatenated
+        final List<ContentFilterRemovalRecord> advisoryRemovalRecords = new ArrayList<>();
+        for (Inventory inputInventory : collectedInventories.keySet()) {
+            final InventoryInfo enrichmentInventoryInfo = inputInventory.findInventoryInfo(INVENTORY_ENRICHMENT_INVENTORY_INFO_NAMESPACE);
+            if (enrichmentInventoryInfo != null) {
+                advisoryRemovalRecords.addAll(ContentFilterRemovalRecord.readFromInventoryInfo(enrichmentInventoryInfo));
+            }
+        }
+        if (!advisoryRemovalRecords.isEmpty()) {
+            ContentFilterRemovalRecord.writeToInventoryInfo(outputInventory.findOrCreateInventoryInfo(INVENTORY_ENRICHMENT_INVENTORY_INFO_NAMESPACE), advisoryRemovalRecords);
         }
 
         return outputInventory;

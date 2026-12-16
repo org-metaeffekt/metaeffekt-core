@@ -22,6 +22,7 @@ import org.metaeffekt.core.document.model.DocumentDescriptor;
 import org.metaeffekt.core.document.model.DocumentPart;
 import org.metaeffekt.core.document.model.DocumentPartType;
 import org.metaeffekt.core.document.model.DocumentType;
+import org.metaeffekt.core.document.report.DocumentDescriptorReport;
 import org.metaeffekt.core.document.report.DocumentDescriptorReportGenerator;
 import org.metaeffekt.core.inventory.processor.model.Inventory;
 import org.metaeffekt.core.inventory.processor.model.InventoryContext;
@@ -78,7 +79,7 @@ public class DocumentDescriptorReportGeneratorTest {
 
         Map<String, String> partParams = new HashMap<>();
         partParams.put("", "");
-        DocumentPartType partType = DocumentPartType.ANNEX;
+        DocumentPartType partType = DocumentPartType.ANNEX_1_0;
         DocumentPart documentPart = new DocumentPart("test", inventoryContexts, partType, partParams);
         documentParts.add(documentPart);
 
@@ -103,7 +104,7 @@ public class DocumentDescriptorReportGeneratorTest {
 
         Map<String, String> partParams = new HashMap<>();
         partParams.put("", "");
-        DocumentPartType partType = DocumentPartType.INITIAL_LICENSE_DOCUMENTATION;
+        DocumentPartType partType = DocumentPartType.INITIAL_LICENSE_DOCUMENTATION_1_0;
         DocumentPart documentPart = new DocumentPart("test", inventoryContexts, partType, partParams);
         documentParts.add(documentPart);
 
@@ -128,7 +129,7 @@ public class DocumentDescriptorReportGeneratorTest {
 
         Map<String, String> partParams = new HashMap<>();
         partParams.put("", "");
-        DocumentPartType partType = DocumentPartType.LICENSE_DOCUMENTATION;
+        DocumentPartType partType = DocumentPartType.LICENSE_DOCUMENTATION_1_0;
         DocumentPart documentPart = new DocumentPart("test", inventoryContexts, partType, partParams);
         documentParts.add(documentPart);
 
@@ -153,7 +154,7 @@ public class DocumentDescriptorReportGeneratorTest {
 
         Map<String, String> partParams = new HashMap<>();
         partParams.put("securityPolicyFile", "security-policy-report.json");
-        DocumentPartType partType = DocumentPartType.VULNERABILITY_REPORT;
+        DocumentPartType partType = DocumentPartType.VULNERABILITY_REPORT_1_0;
         DocumentPart documentPart = new DocumentPart("test", inventoryContexts, partType, partParams);
         documentParts.add(documentPart);
 
@@ -178,7 +179,7 @@ public class DocumentDescriptorReportGeneratorTest {
 
         Map<String, String> partParams = new HashMap<>();
         partParams.put("securityPolicyFile", "security-policy-report.json");
-        DocumentPartType partType = DocumentPartType.VULNERABILITY_STATISTICS_REPORT;
+        DocumentPartType partType = DocumentPartType.VULNERABILITY_STATISTICS_REPORT_1_0;
         DocumentPart documentPart = new DocumentPart("test", inventoryContexts, partType, partParams);
         documentParts.add(documentPart);
 
@@ -194,7 +195,7 @@ public class DocumentDescriptorReportGeneratorTest {
         assertTrue(expectedFile02.exists(), "Expected file does not exist: " + expectedFile02.getAbsolutePath());
 
         File labelsDir = new File(targetReportDir, "resources/svg/labels");
-        assertTrue(labelsDir.exists(), "Labels directory should exist for VULNERABILITY_REPORT");
+        assertTrue(labelsDir.exists(), "Labels directory should exist for VULNERABILITY_STATISTICS_REPORT");
     }
 
     @Test
@@ -203,7 +204,7 @@ public class DocumentDescriptorReportGeneratorTest {
 
         Map<String, String> partParams = new HashMap<>();
         partParams.put("securityPolicyFile", "security-policy-report.json");
-        DocumentPartType partType = DocumentPartType.VULNERABILITY_SUMMARY_PART;
+        DocumentPartType partType = DocumentPartType.VULNERABILITY_SUMMARY_PART_1_0;
         DocumentPart documentPart = new DocumentPart("test", inventoryContexts, partType, partParams);
         documentParts.add(documentPart);
 
@@ -217,7 +218,7 @@ public class DocumentDescriptorReportGeneratorTest {
         assertTrue(expectedFile01.exists(), "Expected file does not exist: " + expectedFile01.getAbsolutePath());
 
         File labelsDir = new File(targetReportDir, "resources/svg/labels");
-        assertTrue(labelsDir.exists(), "Labels directory should exist for VULNERABILITY_REPORT");
+        assertFalse(labelsDir.exists(), "Labels directory should not exist for VULNERABILITY_SUMMARY_PART alone");
     }
 
     @Test
@@ -226,7 +227,7 @@ public class DocumentDescriptorReportGeneratorTest {
 
         Map<String, String> partParams = new HashMap<>();
         partParams.put("securityPolicyFile", "security-policy-report.json");
-        DocumentPartType partType = DocumentPartType.VULNERABILITY_SUMMARY_REPORT;
+        DocumentPartType partType = DocumentPartType.VULNERABILITY_SUMMARY_REPORT_1_0;
         DocumentPart documentPart = new DocumentPart("test", inventoryContexts, partType, partParams);
         documentParts.add(documentPart);
 
@@ -256,7 +257,7 @@ public class DocumentDescriptorReportGeneratorTest {
         inventoryContexts.add(inventoryContext);
 
         Map<String, String> partParams = new HashMap<>();
-        DocumentPartType partType = DocumentPartType.ANNEX;
+        DocumentPartType partType = DocumentPartType.ANNEX_1_0;
         DocumentPart documentPart = new DocumentPart("test", inventoryContexts, partType, partParams);
         documentParts.add(documentPart);
 
@@ -286,9 +287,9 @@ public class DocumentDescriptorReportGeneratorTest {
         FileUtils.writeStringToFile(relativeDita, velocityLikeContent, StandardCharsets.UTF_8);
         FileUtils.writeStringToFile(absoluteDita, secondContent, StandardCharsets.UTF_8);
 
-        List<String> files = Arrays.asList("dita/tpc_intro.dita", absoluteDita.getAbsolutePath());
-        DocumentPart customPart = new DocumentPart("custom-intro", null, DocumentPartType.CUSTOM_CONTENT, Collections.emptyMap(), files);
-        DocumentPart annexPart = new DocumentPart("annex-part", inventoryContexts, DocumentPartType.ANNEX, Collections.emptyMap());
+        String filesJson = "[\"dita/tpc_intro.dita\", \"" + absoluteDita.getAbsolutePath().replace("\\", "\\\\") + "\"]";
+        DocumentPart customPart = new DocumentPart("custom-intro", null, DocumentPartType.CUSTOM_CONTENT_1_0, Collections.singletonMap("files", filesJson));
+        DocumentPart annexPart = new DocumentPart("annex-part", inventoryContexts, DocumentPartType.ANNEX_1_0, Collections.emptyMap());
 
         documentParts.add(customPart);
         documentParts.add(annexPart);
@@ -323,8 +324,8 @@ public class DocumentDescriptorReportGeneratorTest {
     @Test
     public void testCustomContentMissingFileValidation() {
         File targetReportDir = new File("target/test-document-descriptor-report-generator/custom-content-missing");
-        List<String> files = Collections.singletonList("non-existent/file.dita");
-        DocumentPart customPart = new DocumentPart("custom-missing", null, DocumentPartType.CUSTOM_CONTENT, Collections.emptyMap(), files);
+        DocumentPart customPart = new DocumentPart("custom-missing", null, DocumentPartType.CUSTOM_CONTENT_1_0,
+                Collections.singletonMap("files", "[\"non-existent/file.dita\"]"));
         documentParts.add(customPart);
 
         documentDescriptor.setBasePath(targetTestDir.getAbsolutePath());
@@ -343,7 +344,7 @@ public class DocumentDescriptorReportGeneratorTest {
         inlineContent.put("title", "Inline Custom Title");
         inlineContent.put("body", "<p>Inline custom paragraph content.</p><section><title>Sub</title><p>Details</p></section>");
 
-        DocumentPart customInlinePart = new DocumentPart("custom-inline", null, DocumentPartType.CUSTOM_CONTENT, Collections.emptyMap(), null, inlineContent);
+        DocumentPart customInlinePart = new DocumentPart("custom-inline", null, DocumentPartType.CUSTOM_CONTENT_1_0, Collections.emptyMap(), inlineContent);
         documentParts.add(customInlinePart);
 
         documentDescriptor.setDocumentParts(documentParts);
@@ -368,12 +369,12 @@ public class DocumentDescriptorReportGeneratorTest {
     @Test
     public void testCustomContentMutualExclusivityValidation() {
         File targetReportDir = new File("target/test-document-descriptor-report-generator/custom-content-both");
-        List<String> files = Collections.singletonList("some/file.dita");
         Map<String, String> inlineContent = new HashMap<>();
         inlineContent.put("title", "Title");
         inlineContent.put("body", "<p>Body</p>");
 
-        DocumentPart invalidPart = new DocumentPart("custom-both", null, DocumentPartType.CUSTOM_CONTENT, Collections.emptyMap(), files, inlineContent);
+        DocumentPart invalidPart = new DocumentPart("custom-both", null, DocumentPartType.CUSTOM_CONTENT_1_0,
+                Collections.singletonMap("files", "[\"some/file.dita\"]"), inlineContent);
         documentParts.add(invalidPart);
 
         documentDescriptor.setDocumentParts(documentParts);
@@ -381,6 +382,160 @@ public class DocumentDescriptorReportGeneratorTest {
         documentDescriptor.setDocumentType(DocumentType.ANNEX);
 
         assertThrows(IllegalStateException.class, () -> documentDescriptorReportGenerator.generate(documentDescriptor));
+    }
+
+    @Test
+    public void testLabelSvgsDrivenByPartsAndOptionalDocumentType() throws IOException {
+        // 1. Document with null documentType and a vulnerability part succeeds and generates labels
+        File targetNullDocType = new File("target/test-document-descriptor-report-generator/null-doc-type-vuln");
+        DocumentDescriptor nullDocTypeDescriptor = new DocumentDescriptor();
+        nullDocTypeDescriptor.setIdentifier("null-type-vuln");
+        nullDocTypeDescriptor.setDocumentType(null);
+        nullDocTypeDescriptor.setLanguage("en");
+        nullDocTypeDescriptor.setTargetDocumentDir(targetNullDocType);
+        nullDocTypeDescriptor.setParams(documentDescriptor.getParams());
+        Map<String, String> vulnParams = new HashMap<>();
+        vulnParams.put("securityPolicyFile", "security-policy-report.json");
+        nullDocTypeDescriptor.setDocumentParts(Collections.singletonList(
+                new DocumentPart("vuln", inventoryContexts, DocumentPartType.VULNERABILITY_REPORT_1_0, vulnParams)));
+
+        documentDescriptorReportGenerator.generate(nullDocTypeDescriptor);
+        assertTrue(new File(targetNullDocType, "parts/vuln/map_vuln.ditamap").exists());
+        assertTrue(new File(targetNullDocType, "resources/svg/labels").exists(),
+                "Labels should be generated for VULNERABILITY_REPORT_1_0 even when documentType is null");
+
+        // 2. ANNEX document containing VULNERABILITY_REPORT_1_0 generates labels (part-driven)
+        File targetAnnexWithVuln = new File("target/test-document-descriptor-report-generator/annex-with-vuln");
+        DocumentDescriptor annexWithVuln = new DocumentDescriptor();
+        annexWithVuln.setIdentifier("annex-vuln");
+        annexWithVuln.setDocumentType(DocumentType.ANNEX);
+        annexWithVuln.setLanguage("en");
+        annexWithVuln.setTargetDocumentDir(targetAnnexWithVuln);
+        annexWithVuln.setParams(documentDescriptor.getParams());
+        annexWithVuln.setDocumentParts(Arrays.asList(
+                new DocumentPart("vuln", inventoryContexts, DocumentPartType.VULNERABILITY_REPORT_1_0, vulnParams),
+                new DocumentPart("annex", inventoryContexts, DocumentPartType.ANNEX_1_0, Collections.emptyMap())));
+
+        documentDescriptorReportGenerator.generate(annexWithVuln);
+        assertTrue(new File(targetAnnexWithVuln, "resources/svg/labels").exists(),
+                "Labels should be generated when VULNERABILITY_REPORT_1_0 is present even under ANNEX documentType");
+
+        // Verify handler requiresAssessmentLabelSvgs() contract directly
+        assertTrue(org.metaeffekt.core.document.report.DocumentPartHandlerRegistry.getHandler(DocumentPartType.CONTEXT_1_0).requiresAssessmentLabelSvgs());
+        assertTrue(org.metaeffekt.core.document.report.DocumentPartHandlerRegistry.getHandler(DocumentPartType.EXPLOITABILITY_REPORT_1_0).requiresAssessmentLabelSvgs());
+        assertTrue(org.metaeffekt.core.document.report.DocumentPartHandlerRegistry.getHandler(DocumentPartType.EXPLOITABILITY_STATISTICS_REPORT_1_0).requiresAssessmentLabelSvgs());
+        assertFalse(org.metaeffekt.core.document.report.DocumentPartHandlerRegistry.getHandler(DocumentPartType.VULNERABILITY_SUMMARY_PART_1_0).requiresAssessmentLabelSvgs());
+        assertFalse(org.metaeffekt.core.document.report.DocumentPartHandlerRegistry.getHandler(DocumentPartType.NOTICE_1_0).requiresAssessmentLabelSvgs());
+
+        // 3. VULNERABILITY_REPORT document containing only ANNEX_1_0 does NOT generate labels
+        File targetVulnDocOnlyAnnex = new File("target/test-document-descriptor-report-generator/vuln-doc-only-annex");
+        DocumentDescriptor vulnDocOnlyAnnex = new DocumentDescriptor();
+        vulnDocOnlyAnnex.setIdentifier("vuln-only-annex");
+        vulnDocOnlyAnnex.setDocumentType(DocumentType.VULNERABILITY_REPORT);
+        vulnDocOnlyAnnex.setLanguage("en");
+        vulnDocOnlyAnnex.setTargetDocumentDir(targetVulnDocOnlyAnnex);
+        vulnDocOnlyAnnex.setParams(documentDescriptor.getParams());
+        vulnDocOnlyAnnex.setDocumentParts(Collections.singletonList(
+                new DocumentPart("annex", inventoryContexts, DocumentPartType.ANNEX_1_0, Collections.emptyMap())));
+
+        documentDescriptorReportGenerator.generate(vulnDocOnlyAnnex);
+        assertFalse(new File(targetVulnDocOnlyAnnex, "resources/svg/labels").exists(),
+                "Labels should not be generated when no part requires assessment labels");
+    }
+
+    @Test
+    public void testRootBookMapDefaultsAndParameters() throws IOException {
+        // 1. Default behavior: static filename document.ditamap, TOC enabled, glossary enabled with language interpolation
+        File targetDefault = new File("target/test-document-descriptor-report-generator/root-bookmap-default");
+        DocumentDescriptor defaultDescriptor = new DocumentDescriptor();
+        defaultDescriptor.setIdentifier("my-report-01");
+        defaultDescriptor.setLanguage("en");
+        defaultDescriptor.setTargetDocumentDir(targetDefault);
+        defaultDescriptor.setParams(new HashMap<>(documentDescriptor.getParams()));
+        defaultDescriptor.setDocumentParts(Collections.singletonList(
+                new DocumentPart("annex", inventoryContexts, DocumentPartType.ANNEX_1_0, Collections.emptyMap())));
+
+        documentDescriptorReportGenerator.generate(defaultDescriptor);
+
+        File rootBookMap = new File(targetDefault, DocumentDescriptorReport.ROOT_BOOKMAP_FILENAME);
+        assertTrue(rootBookMap.exists(), "Expected root bookmap document.ditamap to exist");
+        String defaultXml = FileUtils.readFileToString(rootBookMap, StandardCharsets.UTF_8);
+
+        assertTrue(defaultXml.contains("<bookmap id=\"document\" xml:lang=\"en\">"));
+        assertTrue(defaultXml.contains("<ph>${product.name} ${product.version}</ph>"));
+        assertTrue(defaultXml.contains("<category>${document.name}</category>"));
+        assertTrue(defaultXml.contains("<bookpartno>${document.id}</bookpartno>"));
+        assertTrue(defaultXml.contains("<year>${document.copyright.year}</year>"));
+        assertTrue(defaultXml.contains("<organization>${organization.name}</organization>"));
+        assertTrue(defaultXml.contains("<frontmatter>"));
+        assertTrue(defaultXml.contains("<toc/>"));
+        assertTrue(defaultXml.contains("<topicref href=\"map_my-report-01-document.ditamap\" format=\"ditamap\" />"));
+        assertTrue(defaultXml.contains("<backmatter>"));
+        assertTrue(defaultXml.contains("<topicref format=\"ditamap\" href=\"glossary/en/gmap_glossary.ditamap\" />"));
+
+        // Verify ordering: title -> bookmeta -> frontmatter -> document ditamap -> backmatter
+        int titleIdx = defaultXml.indexOf("<title>");
+        int bookmetaIdx = defaultXml.indexOf("<bookmeta>");
+        int frontmatterIdx = defaultXml.indexOf("<frontmatter>");
+        int docRefIdx = defaultXml.indexOf("map_my-report-01-document.ditamap");
+        int backmatterIdx = defaultXml.indexOf("<backmatter>");
+        assertTrue(titleIdx < bookmetaIdx && bookmetaIdx < frontmatterIdx
+                && frontmatterIdx < docRefIdx && docRefIdx < backmatterIdx);
+
+        // 2. German language + custom glossaryPath with ${language} placeholder + explicit metadata params
+        File targetCustom = new File("target/test-document-descriptor-report-generator/root-bookmap-custom");
+        Map<String, String> customParams = new HashMap<>(documentDescriptor.getParams());
+        customParams.put(DocumentDescriptorReport.PARAM_GLOSSARY_PATH, "custom/glossary/${language}/gmap_custom.ditamap");
+        customParams.put("product.name", "Widget & Co");
+        customParams.put("product.version", "2.1.0");
+        customParams.put("document.name", "Security Report");
+        customParams.put("document.id", "DOC-42");
+        customParams.put("document.copyright.year", "2026");
+        customParams.put("organization.name", "Example Org");
+
+        DocumentDescriptor customDescriptor = new DocumentDescriptor();
+        customDescriptor.setIdentifier("de-report");
+        customDescriptor.setLanguage("de");
+        customDescriptor.setTargetDocumentDir(targetCustom);
+        customDescriptor.setParams(customParams);
+        customDescriptor.setDocumentParts(Collections.singletonList(
+                new DocumentPart("annex", inventoryContexts, DocumentPartType.ANNEX_1_0, Collections.emptyMap())));
+
+        documentDescriptorReportGenerator.generate(customDescriptor);
+
+        String customXml = FileUtils.readFileToString(
+                new File(targetCustom, DocumentDescriptorReport.ROOT_BOOKMAP_FILENAME), StandardCharsets.UTF_8);
+        assertTrue(customXml.contains("<bookmap id=\"document\" xml:lang=\"de\">"));
+        assertTrue(customXml.contains("<ph>Widget &amp; Co 2.1.0</ph>"));
+        assertTrue(customXml.contains("<category>Security Report</category>"));
+        assertTrue(customXml.contains("<bookpartno>DOC-42</bookpartno>"));
+        assertTrue(customXml.contains("<year>2026</year>"));
+        assertTrue(customXml.contains("<organization>Example Org</organization>"));
+        assertTrue(customXml.contains("<topicref format=\"ditamap\" href=\"custom/glossary/de/gmap_custom.ditamap\" />"));
+
+        // 3. Disable both TOC and glossary via enableToc=false and enableGlossary=false
+        File targetDisabled = new File("target/test-document-descriptor-report-generator/root-bookmap-disabled");
+        Map<String, String> disabledParams = new HashMap<>(documentDescriptor.getParams());
+        disabledParams.put(DocumentDescriptorReport.PARAM_ENABLE_TOC, "false");
+        disabledParams.put(DocumentDescriptorReport.PARAM_ENABLE_GLOSSARY, "false");
+
+        DocumentDescriptor disabledDescriptor = new DocumentDescriptor();
+        disabledDescriptor.setIdentifier("minimal-doc");
+        disabledDescriptor.setLanguage("en");
+        disabledDescriptor.setTargetDocumentDir(targetDisabled);
+        disabledDescriptor.setParams(disabledParams);
+        disabledDescriptor.setDocumentParts(Collections.singletonList(
+                new DocumentPart("annex", inventoryContexts, DocumentPartType.ANNEX_1_0, Collections.emptyMap())));
+
+        documentDescriptorReportGenerator.generate(disabledDescriptor);
+
+        String disabledXml = FileUtils.readFileToString(
+                new File(targetDisabled, DocumentDescriptorReport.ROOT_BOOKMAP_FILENAME), StandardCharsets.UTF_8);
+        assertFalse(disabledXml.contains("<frontmatter>"), "Frontmatter should be omitted when enableToc=false");
+        assertFalse(disabledXml.contains("<toc/>"), "TOC should be omitted when enableToc=false");
+        assertFalse(disabledXml.contains("<backmatter>"), "Backmatter should be omitted when enableGlossary=false");
+        assertFalse(disabledXml.contains("<glossarylist>"), "Glossary should be omitted when enableGlossary=false");
+        assertTrue(disabledXml.contains("<topicref href=\"map_minimal-doc-document.ditamap\" format=\"ditamap\" />"));
     }
 
 

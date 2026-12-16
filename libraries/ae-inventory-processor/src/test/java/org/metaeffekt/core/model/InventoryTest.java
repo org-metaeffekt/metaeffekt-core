@@ -328,7 +328,6 @@ public class InventoryTest {
         // methods that used to access the VMD via the getVulnerabilityMetaData() method, without a context
         inventory.getFilteredInventory();
         new Inventory().inheritVulnerabilityMetaData(inventory, false);
-        inventory.filterVulnerabilityMetaData();
 
         // XLXS
         inventory = new InventoryReader().readInventory(xlsxInventoryFile);
@@ -339,7 +338,6 @@ public class InventoryTest {
         // methods that used to access the VMD via the getVulnerabilityMetaData() method, without a context
         inventory.getFilteredInventory();
         new Inventory().inheritVulnerabilityMetaData(inventory, false);
-        inventory.filterVulnerabilityMetaData();
 
         cleanUpFiles(xlsInventoryFile, xlsxInventoryFile);
     }

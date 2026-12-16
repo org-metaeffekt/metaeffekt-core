@@ -24,6 +24,10 @@ import java.util.Map;
 @Getter
 public class ReportConfigurationParameters {
 
+    // needed for Javadoc, as lombok does not run for it
+    public static class ReportConfigurationParametersBuilder {
+    }
+
     /**
      * If true, openCode Status for licenses is included in the license tables.
      */
@@ -47,7 +51,7 @@ public class ReportConfigurationParameters {
      * Determines which language files are used in the report templates. Supports english and german.
      */
     @Builder.Default
-    private final String reportLanguage = "en";
+    private final String language = "en";
 
     /**
      * Flag indicating whether to include inofficial OSI status information, when detailing license characteristics.
@@ -55,15 +59,6 @@ public class ReportConfigurationParameters {
      */
     @Builder.Default
     private final boolean includeInofficialOsiStatus = false;
-
-    /**
-     * Some report use cases do not require/desire the vulnerabilities in the inventory to be filtered. Adversely to
-     * previous handling (all inventories were filtered) the default is here <code>false</code>. The relevance of the
-     * vulnerability is determined by the use case of the inventory and not structural. Also, some inventories may not
-     * detail the artifacts-level information and only provide assets and asset-level assessment information.
-     */
-    @Builder.Default
-    private boolean filterVulnerabilitiesNotCoveredByArtifacts = false;
 
     /**
      * Whether to hide the periodic status "unclassified" in the vulnerability report. If set to <code>true</code>, the

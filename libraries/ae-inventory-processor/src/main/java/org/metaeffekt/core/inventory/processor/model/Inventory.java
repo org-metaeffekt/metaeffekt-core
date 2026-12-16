@@ -1776,54 +1776,6 @@ public class Inventory implements Serializable {
         }
     }
 
-    /**
-     * Removes all VulnerabilityMetaData entries from the inventory that do not fulfill at least one of these conditions:
-     * <ul>
-     *     <li>referenced by at least one artifact</li>
-     *     <li>has the status classification <code>void</code></li>
-     * </ul>
-     */
-    public void filterVulnerabilityMetaData() {
-        // collect vulnerability ids referenced by artifacts
-        final Set<String> coveredVulnerabilityIds = new HashSet<>();
-        for (Artifact artifact : artifacts) {
-            final String v = artifact.getVulnerability();
-            splitCommaSeparated(v).stream().
-                    map(this::toPlainCVE).
-                    filter(Objects::nonNull).
-                    forEach(coveredVulnerabilityIds::add);
-        }
-        log.debug("Covered vulnerabilities: {}", coveredVulnerabilityIds);
-
-        final List<VulnerabilityMetaData> forDeletion = new ArrayList<>();
-
-        // FIXME-YWI: do we want to filter all contexts or only the default context?
-        for (String context : this.getVulnerabilityMetaDataContexts()) {
-            for (VulnerabilityMetaData vmd : this.getVulnerabilityMetaData(context)) {
-                // retain void vulnerabilities
-                if (vmd.isStatus(VulnerabilityMetaData.STATUS_VALUE_VOID)) continue;
-
-                // retain vulnerabilities referenced by artifacts
-                if (coveredVulnerabilityIds.contains(vmd.get(VulnerabilityMetaData.Attribute.NAME))) continue;
-
-                // collect others for deletion
-                forDeletion.add(vmd);
-            }
-        }
-
-        // log vulnerabilities deleted
-        if (log.isDebugEnabled()) {
-            log.debug("Removing vulnerability metadata for: {}",
-                    forDeletion.stream().map(v -> v.get(VulnerabilityMetaData.Attribute.NAME)).collect(Collectors.joining(", "))
-            );
-        }
-
-        // remove non-relevant vulnerabilities
-        for (String context : this.getVulnerabilityMetaDataContexts()) {
-            getVulnerabilityMetaData(context).removeAll(forDeletion);
-        }
-    }
-
     public List<ComponentPatternData> getComponentPatternData() {
         return this.componentPatternData;
     }
@@ -1890,19 +1842,7 @@ public class Inventory implements Serializable {
         this.assetMetaData = assetMetaData;
     }
 
-    private Set<String> splitCommaSeparated(String string) {
-        if (string == null) return Collections.emptySet();
-        return Arrays.stream(string.split(",")).map(String::trim).collect(Collectors.toSet());
-    }
-
-
     // helpers
-
-    private String toPlainCVE(String cve) {
-        if (StringUtils.isEmpty(cve)) return null;
-        int index = cve.indexOf(" ");
-        return index == -1 ? cve : cve.substring(0, index);
-    }
 
     public String getEffectiveLicense(Artifact artifact) {
         if (artifact == null) return null;

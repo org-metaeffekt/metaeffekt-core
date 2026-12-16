@@ -532,12 +532,6 @@ public class InventoryReport {
         log.debug("Project inventory constructed: {}", projectInventory.getInventorySizePrintString());
         this.checkReportInventory(projectInventory);
 
-        // filter the vulnerability metadata to only cover the items remaining in the inventory
-        if (configParams.isFilterVulnerabilitiesNotCoveredByArtifacts()) {
-            projectInventory.filterVulnerabilityMetaData();
-            log.debug("Project inventory after filtering using [filterVulnerabilitiesNotCoveredByArtifacts]: {}", projectInventory.getInventorySizePrintString());
-        }
-
         // FIXME: we need to unify this; filtering is more or less obsolete
         final Inventory filteredInventory = projectInventory.getFilteredInventory();
 
@@ -741,7 +735,7 @@ public class InventoryReport {
         final StringWriter sw = new StringWriter();
         final VelocityContext context = new VelocityContext();
         final ReportUtils reportUtils = new ReportUtils();
-        reportUtils.setLang(configParams.getReportLanguage());
+        reportUtils.setLang(configParams.getLanguage());
         reportUtils.setContext(context);
 
         // regarding the report we only use the filtered inventory for the time being
@@ -1047,13 +1041,12 @@ public class InventoryReport {
 
         log.debug("- Data display settings:");
         logConfigurationLogToString("artifactFilter", artifactFilter);
-        logConfigurationLogToString("filterVulnerabilitiesNotCoveredByArtifacts", configParams.isFilterVulnerabilitiesNotCoveredByArtifacts());
         logConfigurationLogToString("filterAdvisorySummary", configParams.isFilterAdvisorySummary());
 
         log.debug("- Template settings:");
         log.debug(" - [inventoryBomReportEnabled: {}] [inventoryDiffReportEnabled: {}] [inventoryPomEnabled: {}] [inventoryVulnerabilityReportEnabled: {}]", configParams.isInventoryBomReportEnabled(), configParams.isInventoryDiffReportEnabled(), configParams.isInventoryPomEnabled(), configParams.isInventoryVulnerabilityReportEnabled());
         log.debug("   [inventoryVulnerabilityReportSummaryEnabled: {}] [inventoryVulnerabilityStatisticsReportEnabled: {}]", configParams.isInventoryVulnerabilityReportSummaryEnabled(), configParams.isInventoryVulnerabilityStatisticsReportEnabled());
-        logConfigurationLogToString("templateLanguageSelector", configParams.getReportLanguage());
+        logConfigurationLogToString("templateLanguageSelector", configParams.getLanguage());
 
         log.debug("- Addon data:");
         if (addOnArtifacts == null) {

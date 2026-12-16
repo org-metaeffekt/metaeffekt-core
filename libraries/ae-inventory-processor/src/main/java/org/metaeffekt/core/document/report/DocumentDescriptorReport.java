@@ -18,6 +18,7 @@ package org.metaeffekt.core.document.report;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.text.StringEscapeUtils;
 import org.apache.velocity.Template;
 import org.apache.velocity.VelocityContext;
 import org.apache.velocity.app.Velocity;
@@ -25,7 +26,8 @@ import org.apache.velocity.app.VelocityEngine;
 import org.apache.velocity.runtime.resource.loader.ClasspathResourceLoader;
 import org.metaeffekt.core.document.model.DocumentDescriptor;
 import org.metaeffekt.core.document.model.DocumentPart;
-import org.metaeffekt.core.document.model.DocumentPartType;
+import org.metaeffekt.core.document.model.PartPreset;
+import org.metaeffekt.core.document.model.PartPresetRegistry;
 import org.metaeffekt.core.inventory.processor.model.AssetMetaData;
 import org.metaeffekt.core.inventory.processor.model.InventoryContext;
 import org.metaeffekt.core.inventory.processor.report.ReportUtils;
@@ -70,6 +72,12 @@ public class DocumentDescriptorReport {
     private static final String TEMPLATES_BOOKMAPS_BASE_DIR = TEMPLATES_BASE_DIR + SEPARATOR_SLASH + "bookmaps";
 
     public static final String TEMPLATE_GROUP_DOCUMENT_BOOKMAP = "document-bookmap";
+    public static final String TEMPLATE_GROUP_ROOT_BOOKMAP = "root-bookmap";
+    public static final String ROOT_BOOKMAP_FILENAME = "document.ditamap";
+    public static final String PARAM_ENABLE_TOC = "enableToc";
+    public static final String PARAM_ENABLE_GLOSSARY = "enableGlossary";
+    public static final String PARAM_GLOSSARY_PATH = "glossaryPath";
+    public static final String DEFAULT_GLOSSARY_PATH_TEMPLATE = "glossary/${language}/gmap_glossary.ditamap";
     public static final String TEMPLATE_GROUP_CONTEXT_BOOKMAP = "context-bookmap";
     public static final String TEMPLATE_GROUP_PURPOSE_BOOKMAP = "purpose-bookmap";
     public static final String TEMPLATE_GROUP_ANNEX_BOOKMAP = "annex-bookmap";
@@ -81,6 +89,7 @@ public class DocumentDescriptorReport {
     public static final String TEMPLATE_GROUP_EXPLOITABILITY_STATISTICS_REPORT_BOOKMAP = "exploitability-statistics-bookmap";
     public static final String TEMPLATE_GROUP_VULNERABILITY_SUMMARY_REPORT_BOOKMAP = "vulnerability-summary-bookmap";
     public static final String TEMPLATE_GROUP_CUSTOM_CONTENT_BOOKMAP = "custom-content-bookmap";
+    public static final String TEMPLATE_GROUP_PRESET_BOOKMAP = "preset-bookmap";
 
     /**
      * Creates a report based on the given DocumentDescriptor. This method will generate a DITA BookMap and other reports
@@ -91,48 +100,46 @@ public class DocumentDescriptorReport {
      */
     protected void createPartBookMap(DocumentDescriptor documentDescriptor) throws IOException {
         for (DocumentPart documentPart : documentDescriptor.getDocumentParts()) {
-            if (documentPart.getDocumentPartType() == DocumentPartType.CONTEXT) {
-                writeReports(documentDescriptor, documentPart, new DocumentDescriptorReportAdapters(), TEMPLATE_GROUP_CONTEXT_BOOKMAP);
-            }
-            if (documentPart.getDocumentPartType() == DocumentPartType.PURPOSE) {
-                writeReports(documentDescriptor, documentPart, new DocumentDescriptorReportAdapters(), TEMPLATE_GROUP_PURPOSE_BOOKMAP);
-            }
-            if (documentPart.getDocumentPartType() == DocumentPartType.ANNEX) {
-                writeReports(documentDescriptor, documentPart, new DocumentDescriptorReportAdapters(), TEMPLATE_GROUP_ANNEX_BOOKMAP);
-            }
-            if (documentPart.getDocumentPartType() == DocumentPartType.VULNERABILITY_REPORT) {
-                writeReports(documentDescriptor, documentPart, new DocumentDescriptorReportAdapters(), TEMPLATE_GROUP_VULNERABILITY_REPORT_BOOKMAP);
-            }
-            if (documentPart.getDocumentPartType() == DocumentPartType.EXPLOITABILITY_REPORT) {
-                writeReports(documentDescriptor, documentPart, new DocumentDescriptorReportAdapters(), TEMPLATE_GROUP_EXPLOITABILITY_REPORT_BOOKMAP);
-            }
-            if (documentPart.getDocumentPartType() == DocumentPartType.VULNERABILITY_STATISTICS_REPORT) {
-                writeReports(documentDescriptor, documentPart, new DocumentDescriptorReportAdapters(), TEMPLATE_GROUP_VULNERABILITY_STATISTICS_REPORT_BOOKMAP);
-            }
-            if (documentPart.getDocumentPartType() == DocumentPartType.EXPLOITABILITY_STATISTICS_REPORT) {
-                writeReports(documentDescriptor, documentPart, new DocumentDescriptorReportAdapters(), TEMPLATE_GROUP_EXPLOITABILITY_STATISTICS_REPORT_BOOKMAP);
-            }
-            if (documentPart.getDocumentPartType() == DocumentPartType.VULNERABILITY_SUMMARY_PART) {
+            DocumentPartHandler handler = DocumentPartHandlerRegistry.getHandler(documentPart.getDocumentPartType());
+            PartPreset partPreset = PartPresetRegistry.getPreset(documentPart.getDocumentPartType(), documentPart.getPreset());
+            if (partPreset != null && partPreset.hasBookMapTopics()) {
+                writePresetBookMap(documentDescriptor, documentPart, new DocumentDescriptorReportAdapters(), partPreset);
                 continue;
             }
-            if (documentPart.getDocumentPartType() == DocumentPartType.VULNERABILITY_SUMMARY_REPORT) {
-                writeReports(documentDescriptor, documentPart, new DocumentDescriptorReportAdapters(), TEMPLATE_GROUP_VULNERABILITY_SUMMARY_REPORT_BOOKMAP);
-            }
-            if (documentPart.getDocumentPartType() == DocumentPartType.INITIAL_LICENSE_DOCUMENTATION) {
-                writeReports(documentDescriptor, documentPart, new DocumentDescriptorReportAdapters(), TEMPLATE_GROUP_INITIAL_LICENSE_DOCUMENTATION_BOOKMAP);
-            }
-            if (documentPart.getDocumentPartType() == DocumentPartType.LICENSE_DOCUMENTATION) {
-                writeReports(documentDescriptor, documentPart, new DocumentDescriptorReportAdapters(), TEMPLATE_GROUP_LICENSE_DOCUMENTATION_BOOKMAP);
-            }
-            if (documentPart.getDocumentPartType() == DocumentPartType.CUSTOM_CONTENT) {
-                if (documentPart.getContent() != null && !documentPart.getContent().isEmpty()) {
-                    String templateResourcePath = TEMPLATES_BASE_DIR + SEPARATOR_SLASH + "custom-content" + SEPARATOR_SLASH + "tpc_custom-content.dita.vt";
-                    File targetFile = new File(new File(new File(this.targetReportDir, "parts"), documentPart.getIdentifier()), "tpc_custom-content.dita");
-                    produceDita(documentDescriptor, documentPart, new DocumentDescriptorReportAdapters(), templateResourcePath, targetFile);
-                }
-                writeReports(documentDescriptor, documentPart, new DocumentDescriptorReportAdapters(), TEMPLATE_GROUP_CUSTOM_CONTENT_BOOKMAP);
+            String defaultTemplateGroup = handler.getDefaultBookMapTemplateGroup();
+            if (defaultTemplateGroup != null) {
+                handler.beforeDefaultBookMap(documentPart, documentDescriptor, this);
+                writeReports(documentDescriptor, documentPart, new DocumentDescriptorReportAdapters(), defaultTemplateGroup);
             }
         }
+    }
+
+    void produceCustomContentTopic(DocumentDescriptor documentDescriptor, DocumentPart documentPart) throws IOException {
+        String templateResourcePath = TEMPLATES_BASE_DIR + SEPARATOR_SLASH + "custom-content" + SEPARATOR_SLASH + "tpc_custom-content.dita.vt";
+        File targetFile = new File(new File(new File(this.targetReportDir, "parts"), documentPart.getIdentifier()), "tpc_custom-content.dita");
+        produceDita(documentDescriptor, documentPart, new DocumentDescriptorReportAdapters(), templateResourcePath, targetFile);
+    }
+
+    /**
+     * Writes a preset-driven DITA BookMap for a document part whose selected {@link PartPreset} defines
+     * explicit topic selection and ordering.
+     */
+    protected void writePresetBookMap(DocumentDescriptor documentDescriptor, DocumentPart documentPart,
+                                      DocumentDescriptorReportAdapters adapters, PartPreset preset)
+            throws IOException {
+        addPropertiesToAdapter(documentDescriptor, adapters);
+
+        File targetDir = new File(new File(this.targetReportDir, "parts"), documentPart.getIdentifier());
+        File targetFile = new File(targetDir, "map_" + documentPart.getIdentifier() + ".ditamap");
+
+        String templateResourcePath = TEMPLATES_BOOKMAPS_BASE_DIR + SEPARATOR_SLASH
+                + TEMPLATE_GROUP_PRESET_BOOKMAP + SEPARATOR_SLASH + "map_preset.ditamap.vt";
+
+        Map<String, Object> extraContext = new HashMap<>();
+        extraContext.put("bookMapId", "map_" + documentPart.getIdentifier());
+        extraContext.put("bookMapTopics", preset.getBookMapTopics());
+
+        produceDita(documentDescriptor, documentPart, adapters, templateResourcePath, targetFile, extraContext);
     }
 
     /**
@@ -211,6 +218,79 @@ public class DocumentDescriptorReport {
                 templateResourcePath,
                 targetFile,
                 extraContext);
+    }
+
+    /**
+     * Creates the top-level static root bookmap ({@value #ROOT_BOOKMAP_FILENAME}) in {@link #targetReportDir} that
+     * embeds {@code map_<documentIdentifier>-document.ditamap} into a complete DITA bookmap structure with title,
+     * bookmeta, optional frontmatter/TOC, and optional backmatter/glossary.
+     *
+     * @param documentDescriptor the descriptor containing document-specific information for report generation
+     * @throws IOException if there is an error reading or writing report files
+     */
+    protected void createRootBookMap(DocumentDescriptor documentDescriptor) throws IOException {
+        final Map<String, String> docParams = documentDescriptor.getParams();
+
+        String documentLanguage = documentDescriptor.getLanguage();
+        if (documentLanguage == null || documentLanguage.trim().isEmpty()) {
+            documentLanguage = "en";
+        } else {
+            documentLanguage = documentLanguage.trim();
+        }
+
+        final boolean enableToc = parseBooleanParam(docParams, PARAM_ENABLE_TOC, true);
+        final boolean enableGlossary = parseBooleanParam(docParams, PARAM_ENABLE_GLOSSARY, true);
+
+        final String rawGlossaryPath = (docParams != null) ? docParams.get(PARAM_GLOSSARY_PATH) : null;
+        final String glossaryPathTemplate = (rawGlossaryPath != null && !rawGlossaryPath.trim().isEmpty())
+                ? rawGlossaryPath.trim()
+                : DEFAULT_GLOSSARY_PATH_TEMPLATE;
+        final String resolvedGlossaryPath = glossaryPathTemplate.replace("${language}", documentLanguage);
+
+        final String documentBookMapHref = "map_" + documentDescriptor.getIdentifier() + "-document.ditamap";
+        final String templateResourcePath = TEMPLATES_BOOKMAPS_BASE_DIR + SEPARATOR_SLASH
+                + TEMPLATE_GROUP_ROOT_BOOKMAP + SEPARATOR_SLASH + ROOT_BOOKMAP_FILENAME + ".vt";
+        final File targetFile = new File(this.targetReportDir, ROOT_BOOKMAP_FILENAME);
+
+        log.info("Producing Dita for template [{}]", templateResourcePath);
+
+        final Map<String, Object> extraContext = new HashMap<>();
+        extraContext.put("documentLanguage", StringEscapeUtils.escapeXml10(documentLanguage));
+        extraContext.put("productName", resolveMetadataParam(docParams, "product.name"));
+        extraContext.put("productVersion", resolveMetadataParam(docParams, "product.version"));
+        extraContext.put("documentName", resolveMetadataParam(docParams, "document.name"));
+        extraContext.put("documentId", resolveMetadataParam(docParams, "document.id"));
+        extraContext.put("documentCopyrightYear", resolveMetadataParam(docParams, "document.copyright.year"));
+        extraContext.put("organizationName", resolveMetadataParam(docParams, "organization.name"));
+        extraContext.put("enableToc", enableToc);
+        extraContext.put("enableGlossary", enableGlossary);
+        extraContext.put("documentBookMapHref", StringEscapeUtils.escapeXml10(documentBookMapHref));
+        extraContext.put("glossaryPath", StringEscapeUtils.escapeXml10(resolvedGlossaryPath));
+
+        produceDita(documentDescriptor,
+                null,
+                new DocumentDescriptorReportAdapters(),
+                templateResourcePath,
+                targetFile,
+                extraContext);
+    }
+
+    private static boolean parseBooleanParam(Map<String, String> params, String key, boolean defaultValue) {
+        if (params == null) {
+            return defaultValue;
+        }
+        final String value = params.get(key);
+        if (value == null || value.trim().isEmpty()) {
+            return defaultValue;
+        }
+        return Boolean.parseBoolean(value.trim());
+    }
+
+    private static String resolveMetadataParam(Map<String, String> params, String key) {
+        if (params != null && params.get(key) != null) {
+            return StringEscapeUtils.escapeXml10(params.get(key));
+        }
+        return "${" + key + "}";
     }
 
     protected void createImprint(DocumentDescriptor documentDescriptor) throws IOException {
@@ -292,47 +372,8 @@ public class DocumentDescriptorReport {
                 continue;
             }
 
-            String propertiesFilename = null;
-            switch (documentPart.getDocumentPartType()) {
-                case INITIAL_LICENSE_DOCUMENTATION:
-                    propertiesFilename = "asset-report.properties";
-                    break;
-
-                // ANNEX and LICENSE_DOCUMENTATION share the same part
-                case ANNEX:
-                case LICENSE_DOCUMENTATION:
-                    propertiesFilename = "inventory-report.properties";
-                    break;
-
-                case VULNERABILITY_REPORT:
-                case EXPLOITABILITY_REPORT:
-                    propertiesFilename = "vulnerability-report.properties";
-                    break;
-
-                case VULNERABILITY_SUMMARY_PART:
-                    propertiesFilename = "vulnerability-summary.properties";
-                    break;
-
-                // these do not provide properties
-                case VULNERABILITY_STATISTICS_REPORT:
-                    break;
-
-                case EXPLOITABILITY_STATISTICS_REPORT:
-                    break;
-
-                case VULNERABILITY_SUMMARY_REPORT:
-                    break;
-
-                case PURPOSE:
-                    break;
-
-                case CUSTOM_CONTENT:
-                    break;
-
-                    default:
-                        // enforce this list is completed for new part types
-                        throw new IllegalStateException("Unknown document part type. Cannot map properties.");
-                }
+            DocumentPartHandler handler = DocumentPartHandlerRegistry.getHandler(documentPart.getDocumentPartType());
+            String propertiesFilename = handler.getPropertiesFilename();
 
             if (propertiesFilename != null) {
                 final File targetDir = new File(new File(targetReportDir, "parts"), documentPart.getIdentifier());
@@ -429,9 +470,10 @@ public class DocumentDescriptorReport {
         context.put("documentDescriptor", documentDescriptor);
         if (documentPart != null) {
             context.put("documentPart", documentPart);
-            if (documentPart.getFiles() != null && !documentPart.getFiles().isEmpty()) {
+            List<String> customContentFiles = documentPart.getCustomContentFiles();
+            if (!customContentFiles.isEmpty()) {
                 List<String> customFiles = new ArrayList<>();
-                for (String filePath : documentPart.getFiles()) {
+                for (String filePath : customContentFiles) {
                     customFiles.add(new File(filePath).getName());
                 }
                 context.put("customFiles", customFiles);
