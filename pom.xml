@@ -148,8 +148,7 @@
         <!-- FIXME-KKL: review with KHA -->
         <ae.version.plugin.version>${ae.core.version_last}</ae.version.plugin.version>
 
-        <!-- FIXME: consider upgrading to 5.5.x version -->
-        <poi.version>5.2.5</poi.version>
+        <poi.version>6.0.1</poi.version>
         <snakeyaml.version>2.3</snakeyaml.version>
         <slf4j.version>2.0.18</slf4j.version>
         <spring.framework.version>7.0.8</spring.framework.version>
