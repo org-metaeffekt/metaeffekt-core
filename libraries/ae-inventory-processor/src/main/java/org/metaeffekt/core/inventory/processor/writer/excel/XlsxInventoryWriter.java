@@ -56,6 +56,7 @@ public class XlsxInventoryWriter extends AbstractXlsxInventoryWriter {
 
     private void writeInventory(Inventory inventory, File file, boolean useSharedStringsTable) throws IOException {
         final SXSSFWorkbook workbook = new SXSSFWorkbook(null, 100, true, useSharedStringsTable);
+        workbook.setEscapeLiteralUnicodeSequences(true);
         final XlsxXSSFInventorySheetCellStylers stylers = new XlsxXSSFInventorySheetCellStylers(workbook);
 
         writeArtifacts(inventory, workbook, stylers);

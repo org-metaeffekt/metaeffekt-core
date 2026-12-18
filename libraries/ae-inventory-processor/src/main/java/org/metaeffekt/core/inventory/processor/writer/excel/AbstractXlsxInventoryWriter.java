@@ -47,8 +47,11 @@ public abstract class AbstractXlsxInventoryWriter extends AbstractInventoryWrite
         return super.populateSheetWithModelData(
                 MAX_CELL_LENGTH,
                 models, columnHeaders,
-                headerCellSupplier, contentRowSupplier, XSSFRichTextString::new,
+                headerCellSupplier, contentRowSupplier, AbstractXlsxInventoryWriter::createRichTextString,
                 headerCellStyler, dataCellStyler);
     }
 
+    private static XSSFRichTextString createRichTextString(String value) {
+        return new XSSFRichTextString(XSSFRichTextString.utfEncode(value));
+    }
 }
